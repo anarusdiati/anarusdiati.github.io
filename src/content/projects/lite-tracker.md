@@ -11,14 +11,15 @@ featured: false
 
 ## Overview
 
-This project came out of my time at the [Apple Developer Institute](/blog/apple-developer-institute), where I worked
-with one of the institute's clients on a system that checks whether people in a warehouse wear their safety helmet and
-vest, using the CCTV cameras that were already installed. My part of the exploration kept pulling me toward one
-question: once a model finds a person in one frame, how do you know it is the same person in the next frame?
+This project came out of our time at the [Apple Developer Institute](/blog/apple-developer-institute), where the
+three of us worked as a team with one of the institute's clients on a system that checks whether people in a warehouse
+wear their safety helmet and vest, using the CCTV cameras that were already installed. Our exploration kept pulling us
+toward one question: once a model finds a person in one frame, how do you know it is the same person in the next
+frame?
 
-That question turned out to be a whole field of its own, called multi-object tracking. I had worked with images before,
-but objects that move, disappear behind things, and come back were new to me. This write-up is what I learned along
-the way, and the small tracker I ended up building, which I call **Lite**.
+That question turned out to be a whole field of its own, called multi-object tracking. We had worked with images before,
+but objects that move, disappear behind things, and come back were new to us. This write-up is what we learned along
+the way, and the small tracker we ended up building, which we call **Lite**.
 
 The short version, as an animation:
 
@@ -27,11 +28,11 @@ The short version, as an animation:
     <source src="/projects/lite-tracker/lite-tracker-explainer.mp4" type="video/mp4" />
     Your browser can't play this video.
   </video>
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">A one-minute tour of the tracker: what goes wrong without it, and the four ideas that keep each person's ID steady. The on-screen text is in Indonesian. Every frame and sound was generated with code.</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">A one-minute tour of the tracker: what goes wrong without it, and the four ideas that keep each person's ID steady. Every frame and sound was generated with code.</figcaption>
 </figure>
 
 The real footage belongs to the client, so every picture in this post is either an illustration or a chart. The
-numbers come from my own experiments.
+numbers come from our own experiments.
 
 ### What the tracker had to handle
 
@@ -61,10 +62,10 @@ not per frame. If one person's ID changes halfway, two bad things can happen:
   <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">Two people cross behind a forklift. On the left, their IDs swap and the trails jump, which means repeated or missing alerts. On the right, the IDs hold.</figcaption>
 </figure>
 
-## What I tried first
+## What we tried first
 
-I started with the well-known trackers instead of writing my own. ByteTrack [2], OC-SORT [3], and BoT-SORT [4] are all
-strong on public benchmarks like MOT17 [5], and I also tried a variant that used a pose model (RTMPose [6]) to skip
+We started with the well-known trackers instead of writing our own. ByteTrack [2], OC-SORT [3], and BoT-SORT [4] are all
+strong on public benchmarks like MOT17 [5], and we also tried a variant that used a pose model (RTMPose [6]) to skip
 people whose body was mostly hidden. Two things stood out.
 
 **They are designed for full frame rates.** Most of them count time in frames. At 25 frames per second a person barely
@@ -73,15 +74,15 @@ often disappears, and the tracker starts a new ID for someone it was following a
 one person could turn into dozens of IDs in a couple of minutes.
 
 **The license of the code matters, not the paper.** The original repositories of these algorithms use permissive
-licenses, but the convenient implementations I was testing came through a library licensed under AGPL-3.0, which does
+licenses, but the convenient implementations we were testing came through a library licensed under AGPL-3.0, which does
 not fit a closed commercial product without a paid license. Ideas and algorithms are free to reuse. Code is not.
 
-| Tracker | Code I tested | License of that code | Fine for a closed product? |
+| Tracker | Code we tested | License of that code | Fine for a closed product? |
 |---|---|---|---|
 | ByteTrack, OC-SORT, BoT-SORT | Ultralytics implementations | AGPL-3.0 | Only with a paid license |
-| Lite (mine) | Written from scratch, uses only NumPy and SciPy | My own code (BSD-3-Clause dependencies) | Yes |
+| Lite (ours) | Written from scratch, uses only NumPy and SciPy | Our own code (BSD-3-Clause dependencies) | Yes |
 
-So I wrote a small tracker myself, keeping the code original and borrowing only the ideas, each from a paper that is
+So we wrote a small tracker ourselves, keeping the code original and borrowing only the ideas, each from a paper that is
 credited below.
 
 ## How Lite works
@@ -165,15 +166,15 @@ a "person" in the system.
 ### Optional: observation-centric fixes (from OC-SORT)
 
 OC-SORT [3] adds two tricks for long gaps: re-estimating a track's motion from the last real observations instead of
-the drifting Kalman guess (ORU), and trying to recover a lost track from its last observed position (OCR). I built both
-into Lite as switches that a tuned mode can turn on. On the human-labelled clips the tuned mode did not beat the
+the drifting Kalman guess (ORU), and trying to recover a lost track from its last observed position (OCR). We built
+both into Lite as switches that a tuned mode can turn on. On the human-labelled clips the tuned mode did not beat the
 defaults, so both stay off by default.
 
 All of this runs in **under 1 ms per frame per camera** on a CPU, with no GPU and no extra model.
 
-## How I measured it
+## How we measured it
 
-Counting "how many IDs looked wrong" by eye does not scale, so I used the standard tracking metrics against clips where
+Counting "how many IDs looked wrong" by eye does not scale, so we used the standard tracking metrics against clips where
 people had been labelled by hand, frame by frame.
 
 The main metric is **IDF1** [10]. It asks: for each real person, how much of the time was the tracker following them
@@ -183,12 +184,12 @@ $$
 \text{IDF1} = \frac{2\,\text{IDTP}}{2\,\text{IDTP} + \text{IDFP} + \text{IDFN}}
 $$
 
-I also tracked **ID switches** (how often a person's ID changes) and **the number of IDs created** compared with the
+We also tracked **ID switches** (how often a person's ID changes) and **the number of IDs created** compared with the
 real number of people. HOTA [11], which balances detection and association, and MOTA [12] were useful for cross-checks.
 
 The test set was nine labelled clips with 52 people: four from the warehouse cameras and five external clips. Every
 tracker received exactly the same detections from the same detector (D-FINE-N [13]), so the only thing that changed was
-the tracker. To make sure the result was not specific to one warehouse, I repeated the comparison on the public MOT17
+the tracker. To make sure the result was not specific to one warehouse, we repeated the comparison on the public MOT17
 benchmark as well.
 
 ## Results
@@ -214,18 +215,18 @@ A few things stand out:
   <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">The ideal is one ID per person (52). Lite gets much closer than the alternatives.</figcaption>
 </figure>
 
-One result surprised me. The helmet-violation recall and false-alarm rate came out the same for all four trackers
+One result surprised us. The helmet-violation recall and false-alarm rate came out the same for all four trackers
 (at 3 fps, a recall of 0.77 and a false-alarm rate of 0.028). The tracker does not change *whether* a violation is
 seen. It changes how cleanly it is reported: one alert per person instead of a scatter of duplicates.
 
 ## Results on a public benchmark: MOT17
 
 Nine clips are enough to see a trend, but they are private, so nobody else can check them. MOT17 [5] is the standard
-public benchmark for multi-object tracking: street scenes with every person's ID labelled by hand. I used its seven
+public benchmark for multi-object tracking: street scenes with every person's ID labelled by hand. We used its seven
 training videos (546 people in total) and ran each one with two sets of public detections that come with the
 benchmark (FRCNN and SDP). That way every tracker gets exactly the same boxes, and only the tracking differs.
 
-To mimic a busy CCTV server, I lowered the frame rate by skipping frames, from the native 14 to 30 fps down to 2 fps,
+To mimic a busy CCTV server, we lowered the frame rate by skipping frames, from the native 14 to 30 fps down to 2 fps,
 and scored only the frames that were processed. Lite was compared against ByteTrack, OC-SORT, and BoT-SORT at their
 standard settings.
 
@@ -261,19 +262,19 @@ people whose ID has just changed.
 
 ### Tuning against the wrong target
 
-Before I had human labels, I tuned Lite's settings to agree with the output of stronger reference trackers, which acted
+Before we had human labels, we tuned Lite's settings to agree with the output of stronger reference trackers, which acted
 as pseudo-labels. On that test, the tuned version looked great. On the human labels, it lost to the plain default
 settings at both 3 and 5 fps (0.731 vs 0.751, and 0.715 vs 0.774). Tuning toward another model's answers teaches you
 to copy that model, mistakes included.
 
-MOT17 told the same story from another angle. I tuned both Lite and ByteTrack on half of the videos and scored them on
+MOT17 told the same story from another angle. We tuned both Lite and ByteTrack on half of the videos and scored them on
 the other half, so no setting was judged on the videos it was chosen on. Neither tuned version beat its own defaults
-(at 5 fps, HOTA 0.475 against 0.487 for Lite, and 0.447 against 0.453 for ByteTrack). Now the defaults are the main mode, and the tuned mode is
-kept only for comparison.
+(at 5 fps, HOTA 0.475 against 0.487 for Lite, and 0.447 against 0.453 for ByteTrack). So the defaults are now the
+main mode, and the tuned mode is kept only for comparison.
 
 ### The detector is the bigger bottleneck
 
-To see which part caused the remaining errors, I fed the tracker the hand-labelled boxes as if they came from a perfect
+To see which part caused the remaining errors, we fed the tracker the hand-labelled boxes as if they came from a perfect
 detector.
 
 <figure class="my-8">
@@ -283,8 +284,8 @@ detector.
 </figure>
 
 With perfect boxes, IDF1 jumps from 0.743 to 0.957. In the warehouse clips, almost every person the system lost was
-actually detected, just with a score below 0.5. Forklift drivers sitting inside the cab were the classic case. So the next big improvement is more likely to come
-from the detector than from a cleverer tracker.
+actually detected, just with a score below 0.5. Forklift drivers sitting inside the cab were the classic case. So the next big
+improvement is more likely to come from the detector than from a cleverer tracker.
 
 ### Low scores help, until they don't
 
@@ -303,15 +304,15 @@ can be filtered out.
   but it shows city streets, not warehouses.
 - **Replayed video, not live streams.** The measurements used recorded clips played back through the pipeline.
 
-## What I learned
+## What we learned
 
-This project changed how I think about video. A detector looks at a photo; a tracker has to reason about time, motion,
-and what is probably happening behind the forklift. A few things I will carry into future work:
+This project changed how we think about video. A detector looks at a photo; a tracker has to reason about time, motion,
+and what is probably happening behind the forklift. A few things we will carry into future work:
 
 - **Measure time in seconds, not frames.** Real systems drop frames and change rates. Anything tied to the frame
   count breaks quietly.
 - **Check the license of the code you run,** not just the license of the idea.
-- **Get human labels early.** My most confident conclusions before labelling were the ones that turned out wrong.
+- **Get human labels early.** Our most confident conclusions before labelling were the ones that turned out wrong.
 - **Look at the video, not only the score.** The pallet handle problem was obvious in ten seconds of footage and
   invisible in the averages.
 
