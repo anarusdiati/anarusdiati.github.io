@@ -1,6 +1,6 @@
 ---
-title: "Lite Tracker: One ID per Person on Low-FPS CCTV"
-description: A small, fast multi-object tracker for warehouse CCTV that keeps one ID per person at 1 to 5 frames per second, through forklifts, racks, and crossing paths. Built while exploring computer vision for moving objects.
+title: "Lite Tracker: Consistent Multi-Object Tracking When the Frame Rate Drops"
+description: A small, fast multi-object tracker that keeps one consistent ID per person when CCTV is processed at only 1 to 5 frames per second. Tested on hand-labelled warehouse clips and the MOT17 benchmark.
 tags:
   - Computer Vision
   - Machine Learning
@@ -188,7 +188,8 @@ real number of people. HOTA [11], which balances detection and association, and 
 
 The test set was nine labelled clips with 52 people: four from the warehouse cameras and five external clips. Every
 tracker received exactly the same detections from the same detector (D-FINE-N [13]), so the only thing that changed was
-the tracker.
+the tracker. To make sure the result was not specific to one warehouse, I repeated the comparison on the public MOT17
+benchmark as well.
 
 ## Results
 
@@ -217,6 +218,45 @@ One result surprised me. The helmet-violation recall and false-alarm rate came o
 (at 3 fps, a recall of 0.77 and a false-alarm rate of 0.028). The tracker does not change *whether* a violation is
 seen. It changes how cleanly it is reported: one alert per person instead of a scatter of duplicates.
 
+## Results on a public benchmark: MOT17
+
+Nine clips are enough to see a trend, but they are private, so nobody else can check them. MOT17 [5] is the standard
+public benchmark for multi-object tracking: street scenes with every person's ID labelled by hand. I used its seven
+training videos (546 people in total) and ran each one with two sets of public detections that come with the
+benchmark (FRCNN and SDP). That way every tracker gets exactly the same boxes, and only the tracking differs.
+
+To mimic a busy CCTV server, I lowered the frame rate by skipping frames, from the native 14 to 30 fps down to 2 fps,
+and scored only the frames that were processed. Lite was compared against ByteTrack, OC-SORT, and BoT-SORT at their
+standard settings.
+
+<figure class="my-8">
+  <img src="/projects/lite-tracker/mot17-idf1-light.png" alt="Two line charts of IDF1 against frames per second on MOT17. On all seven videos, the trackers start level at the native frame rate and Lite with default settings stays highest as the rate drops to 2 fps. On the three fixed-camera videos, ByteTrack is slightly ahead at 10 fps and Lite leads at 3 and 2 fps." loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
+  <img src="/projects/lite-tracker/mot17-idf1-dark.png" alt="Two line charts of IDF1 against frames per second on MOT17. On all seven videos, the trackers start level at the native frame rate and Lite with default settings stays highest as the rate drops to 2 fps. On the three fixed-camera videos, ByteTrack is slightly ahead at 10 fps and Lite leads at 3 and 2 fps." loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">IDF1 on MOT17 as the frame rate drops. Same detections for every tracker.</figcaption>
+</figure>
+
+The picture matches the warehouse results:
+
+- **At the native frame rate, everyone is level.** IDF1 sits between 0.59 and 0.61 for all trackers. Lite already
+  switches IDs less often, though: 1,241 switches against 1,574 for ByteTrack, 1,615 for BoT-SORT, and 1,681 for
+  OC-SORT.
+- **As the frame rate drops, the gap opens.** At 5 fps Lite scores 0.574, against 0.539 for OC-SORT, 0.534 for
+  ByteTrack, and 0.530 for BoT-SORT. At 2 fps it is 0.482 against roughly 0.45. HOTA, which also weighs how well people
+  are detected, puts Lite first at every reduced frame rate too.
+- **Fixed cameras are the closest match to CCTV.** On the three fixed-camera videos, ByteTrack is slightly ahead at
+  10 fps (0.646 against 0.630), the trackers are level at 5 fps, and Lite pulls ahead at 3 and 2 fps (0.583 against
+  about 0.56 at 2 fps).
+- **It stays cheap.** Lite takes about 0.46 ms per frame, the same as ByteTrack and BoT-SORT, and about half of
+  OC-SORT's 0.82 ms. For twelve cameras at 4 fps, that is around 22 ms of work per second.
+
+Averages hide what an ID switch looks like, so here is one moment from a busy clip, processed at 5 fps. Red boxes mark
+people whose ID has just changed.
+
+<figure class="my-8">
+  <img src="/projects/lite-tracker/mot17-04-comparison.jpg" alt="Six panels of the same busy street at night from MOT17-04: the original frame, the human labels, and the output of Lite, ByteTrack, OC-SORT, and BoT-SORT, with coloured ID boxes, short motion trails, and red boxes marking ID switches." loading="lazy" class="w-full rounded-xl border border-gray-100 dark:border-gray-800" />
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">MOT17-04 at 5 fps. On a single crowded clip the four trackers are close; the difference shows up across all seven videos. Frames from the MOT17 dataset (MOTChallenge, CC BY-NC-SA 3.0).</figcaption>
+</figure>
+
 ## Lessons from the experiments
 
 ### Tuning against the wrong target
@@ -224,7 +264,11 @@ seen. It changes how cleanly it is reported: one alert per person instead of a s
 Before I had human labels, I tuned Lite's settings to agree with the output of stronger reference trackers, which acted
 as pseudo-labels. On that test, the tuned version looked great. On the human labels, it lost to the plain default
 settings at both 3 and 5 fps (0.731 vs 0.751, and 0.715 vs 0.774). Tuning toward another model's answers teaches you
-to copy that model, mistakes included. Now the defaults are the main mode, and the tuned mode is
+to copy that model, mistakes included.
+
+MOT17 told the same story from another angle. I tuned both Lite and ByteTrack on half of the videos and scored them on
+the other half, so no setting was judged on the videos it was chosen on. Neither tuned version beat its own defaults
+(at 5 fps, HOTA 0.475 against 0.487 for Lite, and 0.447 against 0.453 for ByteTrack). Now the defaults are the main mode, and the tuned mode is
 kept only for comparison.
 
 ### The detector is the bigger bottleneck
@@ -255,7 +299,8 @@ can be filtered out.
 - **No camera motion compensation.** Lite assumes a fixed camera, which suits CCTV but not handheld or moving footage.
 - **Long occlusions still break IDs.** Without appearance matching, someone hidden for more than 3 seconds comes back
   with a new ID. That was a deliberate trade for privacy and speed.
-- **A small test set.** Nine clips and 52 people are enough to see clear trends, not to claim a benchmark result.
+- **A small warehouse test set.** Nine clips and 52 people are enough to see clear trends. MOT17 adds a public check,
+  but it shows city streets, not warehouses.
 - **Replayed video, not live streams.** The measurements used recorded clips played back through the pipeline.
 
 ## What I learned
