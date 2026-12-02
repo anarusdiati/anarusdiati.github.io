@@ -1,0 +1,547 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Tag from '../../components/Tag.astro';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+const papers = [
+  { id: '1:1', w: 1080, h: 1080, icon: 'w-[18px] h-[18px]' },
+  { id: '4:5', w: 1080, h: 1350, icon: 'w-[16px] h-[20px]' },
+  { id: '16:9', w: 1920, h: 1080, icon: 'w-[24px] h-[14px]' },
+  { id: '9:16', w: 1080, h: 1920, icon: 'w-[12px] h-[22px]' },
+];
+
+// Brush drawings (viewBox 0 0 40 110): tip shape and the width of the metal ferrule.
+const brushes = [
+  { id: 'fine', label: 'Fine', tip: 'M17.5 40 Q20 10 22.5 40 Z', ferrule: 4 },
+  { id: 'round', label: 'Round', tip: 'M14 40 Q20 6 26 40 Z', ferrule: 7 },
+  { id: 'wide', label: 'Wide', tip: 'M11 40 L12 14 Q20 10 28 14 L29 40 Z', ferrule: 10 },
+  { id: 'blend', label: 'Blend', tip: 'M17 40 L4 14 Q20 4 36 14 L23 40 Z', ferrule: 4 },
+];
+---
+
+<BaseLayout title="Color Lab" description="Mix colors the way real paint does, then paint with them and download your art.">
+  <a href={`${base}/play`} class="text-sm text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300">← Back to games</a>
+
+  <header class="mt-4 mb-8 border-b border-gray-100 dark:border-gray-800 pb-6">
+    <h1 class="text-3xl font-extrabold leading-tight sm:text-4xl">Color Lab</h1>
+    <p class="mt-3 text-lg text-gray-500 dark:text-gray-400">
+      Dab some paint on the palette, swirl it into a new color, then paint. It mixes the way real paint does,
+      so soft colors stay soft.
+    </p>
+    <div class="mt-4 flex flex-wrap gap-1.5">
+      <Tag label="Color science" />
+      <Tag label="Pigment mixing" />
+      <Tag label="Art" />
+    </div>
+  </header>
+
+  <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+    <!-- ── Paper and brushes ─────────────────────────────────────────── -->
+    <section aria-label="Painting" class="min-w-0 select-none">
+      <div class="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
+        <div class="flex items-end gap-1" role="group" aria-label="Paper size">
+          {papers.map((p, i) => (
+            <button
+              class="paper-btn flex flex-col items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-gray-400 transition hover:text-gray-600 dark:hover:text-gray-300"
+              data-paper={p.id}
+              data-w={p.w}
+              data-h={p.h}
+              aria-pressed={i === 0 ? 'true' : 'false'}
+              aria-label={`Paper ${p.id}`}
+            >
+              <i class={`block rounded-[2px] border-[1.5px] border-current bg-white dark:bg-gray-900 ${p.icon}`}></i>
+              {p.id}
+            </button>
+          ))}
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="undo" class="icon-btn" aria-label="Undo" title="Undo (Ctrl+Z)" disabled>
+            <svg fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-[17px] w-[17px]"><path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3"></path></svg>
+          </button>
+          <button id="redo" class="icon-btn" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled>
+            <svg fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-[17px] w-[17px]"><path stroke-linecap="round" stroke-linejoin="round" d="M15 15l6-6m0 0l-6-6m6 6H9a6 6 0 000 12h3"></path></svg>
+          </button>
+          <button id="new-paper" class="soft-btn whitespace-nowrap">New paper</button>
+          <button id="download" class="btn-primary gap-1.5">
+            <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"></path></svg>
+            Download
+          </button>
+        </div>
+      </div>
+
+      <!-- Asks before clearing a painting -->
+      <div id="confirm" class="mt-3 hidden items-center justify-between gap-3 rounded-xl border border-primary-100 bg-primary-50/70 px-4 py-2.5 text-sm dark:border-primary-500/30 dark:bg-primary-500/10" role="alertdialog" aria-live="polite">
+        <span id="confirm-text" class="text-gray-700 dark:text-gray-200">Start a new paper? This clears your painting.</span>
+        <span class="flex gap-2">
+          <button id="confirm-no" class="soft-btn !py-1.5">Keep painting</button>
+          <button id="confirm-yes" class="btn-primary !py-1.5">Start new</button>
+        </span>
+      </div>
+
+      <div id="desk" class="desk relative mt-3 flex justify-center rounded-[20px] p-5 sm:p-8">
+        <div id="sheet" class="sheet relative" style="aspect-ratio: 1 / 1">
+          <div id="cursor" class="pointer-events-none absolute z-10 hidden rounded-full" aria-hidden="true"></div>
+        </div>
+        <p id="toast" class="pointer-events-none absolute left-1/2 top-4 z-20 -translate-x-1/2 rounded-full bg-gray-900/85 px-4 py-2 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity duration-300" role="status" aria-live="polite"></p>
+        <span id="size-label" class="absolute bottom-2 right-4 text-[11px] font-medium text-[#a89f8e] dark:text-gray-500">1080 × 1080 px</span>
+      </div>
+
+      <div class="mt-3 flex items-end gap-1 overflow-x-auto rounded-[18px] border border-gray-100 bg-white px-3 pb-2.5 pt-3 dark:border-gray-800 dark:bg-gray-900 sm:px-4" role="group" aria-label="Brushes">
+        {brushes.map((b) => (
+          <button class="tool-btn" data-brush={b.id} aria-pressed={b.id === 'round' ? 'true' : 'false'} aria-label={`${b.label} brush`}>
+            <svg width="40" height="96" viewBox="0 6 40 104" aria-hidden="true">
+              <path class="brush-tip" data-tip={b.id} d={b.tip} fill="#e8e1d6"></path>
+              <rect x={20 - b.ferrule - 1} y="38" width={2 * b.ferrule + 2} height="18" rx="2" fill="#c9cdd6"></rect>
+              <rect x={20 - b.ferrule - 1} y="38" width={2 * b.ferrule + 2} height="3" fill="#b3b8c3"></rect>
+              <path class="brush-handle" d={`M${20 - b.ferrule} 56 L17.5 108 L22.5 108 L${20 + b.ferrule} 56 Z`}></path>
+            </svg>
+            <span>{b.label}</span>
+          </button>
+        ))}
+        <span class="mx-1.5 w-px self-stretch bg-gray-100 dark:bg-gray-800 sm:mx-2" aria-hidden="true"></span>
+        <button id="clean" class="tool-btn" aria-label="Clean the brush in water">
+          <svg width="40" height="96" viewBox="0 6 40 104" aria-hidden="true">
+            <path d="M8 58 L10 104 Q20 108 30 104 L32 58Z" fill="#eaf3f8" stroke="#c6d3dc" stroke-width="1.5"></path>
+            <path id="water" d="M9.5 76 L10.8 103 Q20 106.5 29.2 103 L30.5 76Z" fill="#d4e6f0"></path>
+            <ellipse cx="20" cy="58" rx="12" ry="3" fill="#f5fafc" stroke="#c6d3dc" stroke-width="1.5"></ellipse>
+          </svg>
+          <span>Clean</span>
+        </button>
+        <button class="tool-btn" data-brush="eraser" aria-pressed="false" aria-label="Eraser">
+          <svg width="40" height="96" viewBox="0 6 40 104" aria-hidden="true">
+            <g transform="rotate(-20 20 85)"><rect x="9" y="68" width="22" height="34" rx="5" fill="#f4c9cf"></rect><rect x="9" y="68" width="22" height="13" rx="5" fill="#e9a8b2"></rect></g>
+          </svg>
+          <span>Eraser</span>
+        </button>
+        <div class="ml-auto flex shrink-0 items-center gap-2.5 pb-2 pl-3">
+          <div id="brush-dab" class="dab h-10 w-10 bg-gray-100 dark:bg-gray-800"></div>
+          <div class="leading-tight">
+            <p id="brush-title" class="whitespace-nowrap text-[13px] font-semibold text-gray-900 dark:text-gray-100">Brush is clean</p>
+            <p id="brush-sub" class="whitespace-nowrap text-[11px] text-gray-400">Tap the mixing dish to load it</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Palette ───────────────────────────────────────────────────── -->
+    <section aria-label="Palette" class="min-w-0 select-none rounded-[20px] border border-gray-100 bg-white p-4 dark:border-gray-800 dark:bg-gray-900 sm:p-[18px]">
+      <div class="flex items-center justify-between">
+        <h2 class="text-[15px] font-bold">Palette</h2>
+        <div class="flex rounded-[10px] bg-gray-50 p-[3px] dark:bg-gray-800" role="group" aria-label="Paint set">
+          <button class="set-btn" data-set="pastel" aria-pressed="true">Pastel</button>
+          <button class="set-btn" data-set="bold" aria-pressed="false">Bold</button>
+        </div>
+      </div>
+
+      <div class="ceramic mt-3.5 rounded-[18px] p-3.5">
+        <div id="pans" class="grid grid-cols-5 gap-x-2.5 gap-y-3"></div>
+        <button id="dish" class="dish group relative mt-3.5 block w-full rounded-[22px] p-2.5" aria-label="Tap to dip your brush">
+          <canvas id="dish-canvas" width="480" height="240" class="block w-full"></canvas>
+          <span id="dish-empty" class="absolute inset-0 flex items-center justify-center px-6 text-center text-xs text-gray-400">
+            Tap a paint above to add it here
+          </span>
+          <span id="dish-hint" class="absolute bottom-4 right-4 hidden items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-[11px] font-semibold text-gray-700 shadow-sm transition group-hover:bg-white">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"></path></svg>
+            Tap to dip your brush
+          </span>
+        </button>
+      </div>
+
+      <div class="mt-3.5 flex flex-wrap items-center gap-2">
+        <div id="chips" class="flex flex-wrap gap-2"></div>
+        <button id="wipe" class="ml-auto hidden items-center gap-1.5 text-xs font-semibold text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20h16M6 16l9-9 3 3-9 9H6z"></path></svg>
+          Wipe dish
+        </button>
+      </div>
+      <p class="mt-2.5 text-xs leading-5 text-gray-400">
+        Tap a paint to add a dab. More dabs means more of that color. Add White to make any color softer.
+      </p>
+
+      <h3 class="mt-4 text-[13px] font-bold">Try these</h3>
+      <div id="recipes" class="mt-2.5 grid gap-2"></div>
+    </section>
+  </div>
+
+  <p class="mt-8 text-xs leading-5 text-gray-400">
+    Colors are mixed with <a class="link-underline" href="https://github.com/rvanwijnen/spectral.js" target="_blank" rel="noopener">spectral.js</a>,
+    which follows how pigments absorb and reflect light (the Kubelka-Munk model). That is why blue and yellow make green here,
+    instead of the grey you get from mixing screen colors.
+  </p>
+</BaseLayout>
+
+<style>
+  .desk {
+    background-color: #f3f1ec;
+    background-image: radial-gradient(rgba(120, 100, 70, 0.07) 1px, transparent 1px);
+    background-size: 12px 12px;
+  }
+  :global(.dark) .desk {
+    background-color: #1f2029;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  }
+  .sheet {
+    border-radius: 2px;
+    box-shadow: 0 12px 28px -14px rgba(60, 45, 20, 0.28), 0 1px 3px rgba(60, 45, 20, 0.08);
+  }
+  .sheet :global(canvas) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 2px;
+  }
+  .sheet :global(.cl-overlay) {
+    cursor: none;
+  }
+  #cursor {
+    border: 1.2px solid rgba(70, 74, 88, 0.9);
+    box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.9);
+    transform: translate(-50%, -50%);
+  }
+  .icon-btn {
+    @apply flex h-9 w-9 items-center justify-center rounded-[10px] border border-gray-200 text-gray-600 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800;
+  }
+  .soft-btn {
+    @apply rounded-lg border border-gray-200 px-3.5 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800;
+  }
+  .paper-btn[aria-pressed='true'] {
+    @apply bg-primary-50 text-primary-700 dark:bg-primary-500/15 dark:text-primary-300;
+  }
+  .set-btn {
+    @apply rounded-lg px-3 py-1 text-xs font-semibold text-gray-500 transition dark:text-gray-400;
+  }
+  .set-btn[aria-pressed='true'] {
+    @apply bg-white text-gray-900 shadow-sm dark:bg-gray-700 dark:text-gray-100;
+  }
+  .tool-btn {
+    @apply flex w-[58px] shrink-0 flex-col items-center rounded-xl pt-1 text-[11px] font-semibold text-gray-500 transition hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-gray-800;
+  }
+  .tool-btn svg {
+    transition: transform 0.2s ease;
+  }
+  .tool-btn span {
+    margin-top: 2px;
+    padding-bottom: 4px;
+  }
+  .tool-btn[aria-pressed='true'] {
+    @apply bg-primary-50 text-primary-700 dark:bg-primary-500/15 dark:text-primary-300;
+  }
+  .tool-btn[aria-pressed='true'] svg {
+    transform: translateY(-5px);
+  }
+  .brush-handle {
+    fill: #a9aec0;
+  }
+  .tool-btn[aria-pressed='true'] .brush-handle {
+    fill: #7c86ef;
+  }
+  .ceramic {
+    background: #fbfaf8;
+    box-shadow: inset 0 0 0 1px #efece6;
+  }
+  :global(.dark) .ceramic {
+    background: #23242d;
+    box-shadow: inset 0 0 0 1px #30323d;
+  }
+  .dish {
+    background: #fff;
+    box-shadow: inset 0 3px 8px rgba(90, 80, 60, 0.14);
+  }
+  :global(.dark) .dish {
+    background: #2c2e38;
+  }
+  :global(.dab) {
+    border-radius: 52% 48% 55% 45% / 50% 56% 44% 50%;
+    box-shadow: inset -4px -5px 0 rgba(0, 0, 0, 0.06), inset 4px 4px 6px rgba(255, 255, 255, 0.55);
+    transition: background-color 0.3s ease, opacity 0.3s ease;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.pop) {
+      animation: pop 0.35s ease;
+    }
+    @keyframes pop {
+      40% {
+        transform: scale(1.12);
+      }
+    }
+  }
+</style>
+
+<script>
+  import { DishRenderer } from '../../lib/color-lab/dish';
+  import { mixMany } from '../../lib/color-lab/mixer';
+  import { Painter, type BrushId, type PainterState } from '../../lib/color-lab/painter';
+  import { getPalette, type PaletteSet } from '../../lib/color-lab/palettes';
+
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+
+  // ── state ───────────────────────────────────────────────────────────
+  let setId: PaletteSet['id'] = 'pastel';
+  // Paints in the dish, in the order they were added. Keyed by name so a set switch keeps them.
+  const dish = new Map<string, { hex: string; count: number }>();
+  let dishColor: string | null = null;
+
+  const desk = $('desk');
+  const sheet = $('sheet');
+  const painter = new Painter(sheet);
+  const dishRenderer = new DishRenderer($<HTMLCanvasElement>('dish-canvas'));
+  let paper = { id: '1:1', w: 1080, h: 1080 };
+
+  // ── toast ───────────────────────────────────────────────────────────
+  let toastTimer = 0;
+  function toast(text: string) {
+    const el = $('toast');
+    el.textContent = text;
+    el.style.opacity = '1';
+    clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => (el.style.opacity = '0'), 2200);
+  }
+
+  // ── paper ───────────────────────────────────────────────────────────
+  function fitSheet() {
+    const style = getComputedStyle(desk);
+    const availW = desk.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const maxH = Math.min(window.innerHeight * 0.68, 620);
+    const ratio = paper.w / paper.h;
+    sheet.style.width = `${Math.min(availW, maxH * ratio)}px`;
+  }
+
+  function startPaper(next: typeof paper) {
+    paper = next;
+    painter.newPaper(paper.w, paper.h);
+    document.querySelectorAll<HTMLButtonElement>('.paper-btn').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.paper === paper.id)));
+    $('size-label').textContent = `${paper.w} × ${paper.h} px`;
+    fitSheet();
+  }
+
+  let pending: typeof paper | null = null;
+  function askNewPaper(next: typeof paper) {
+    if (painter.state.isEmpty) {
+      startPaper(next);
+      return;
+    }
+    pending = next;
+    $('confirm-text').textContent =
+      next.id === paper.id ? 'Start a new paper? This clears your painting.' : `Switch to a ${next.id} paper? This clears your painting.`;
+    $('confirm').classList.replace('hidden', 'flex');
+  }
+  const closeConfirm = () => {
+    pending = null;
+    $('confirm').classList.replace('flex', 'hidden');
+  };
+  $('confirm-no').addEventListener('click', closeConfirm);
+  $('confirm-yes').addEventListener('click', () => {
+    if (pending) startPaper(pending);
+    closeConfirm();
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('.paper-btn').forEach((b) =>
+    b.addEventListener('click', () => {
+      if (b.dataset.paper === paper.id) return;
+      askNewPaper({ id: b.dataset.paper!, w: Number(b.dataset.w), h: Number(b.dataset.h) });
+    }),
+  );
+  $('new-paper').addEventListener('click', () => askNewPaper(paper));
+  window.addEventListener('resize', fitSheet);
+
+  // ── brushes ─────────────────────────────────────────────────────────
+  document.querySelectorAll<HTMLButtonElement>('[data-brush]').forEach((b) =>
+    b.addEventListener('click', () => painter.setBrush(b.dataset.brush as BrushId)),
+  );
+  $('clean').addEventListener('click', () => {
+    if (!painter.state.color) return;
+    const water = $('water') as unknown as SVGPathElement;
+    water.setAttribute('fill', painter.state.color);
+    water.style.opacity = '0.45';
+    setTimeout(() => {
+      water.setAttribute('fill', '#d4e6f0');
+      water.style.opacity = '1';
+    }, 900);
+    painter.clean();
+  });
+
+  function renderBrush(s: PainterState) {
+    document.querySelectorAll<HTMLButtonElement>('[data-brush]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.brush === s.brush)));
+    const hasPaint = !!s.color && s.load > 0.02;
+    document.querySelectorAll<SVGPathElement>('.brush-tip').forEach((tip) => {
+      const paintBrush = tip.dataset.tip !== 'blend';
+      tip.setAttribute('fill', paintBrush && hasPaint && tip.dataset.tip === s.brush ? s.color! : '#e8e1d6');
+    });
+    const dab = $('brush-dab');
+    dab.style.backgroundColor = s.color ?? '';
+    dab.style.opacity = s.color ? String(0.35 + 0.65 * s.load) : '1';
+    if (!s.color) {
+      $('brush-title').textContent = 'Brush is clean';
+      $('brush-sub').textContent = 'Tap the mixing dish to load it';
+    } else if (s.load <= 0.02) {
+      $('brush-title').textContent = 'Out of paint';
+      $('brush-sub').textContent = 'Dip again to refill';
+    } else {
+      $('brush-title').textContent = 'On your brush';
+      $('brush-sub').textContent = 'Dip again to refill';
+    }
+    $<HTMLButtonElement>('undo').disabled = !s.canUndo;
+    $<HTMLButtonElement>('redo').disabled = !s.canRedo;
+  }
+  painter.onChange = renderBrush;
+  painter.onNeedPaint = () =>
+    toast(dishColor ? 'Your brush is dry. Tap the mixing dish to load it.' : 'Add some paint to the dish, then tap it to load your brush.');
+
+  const cursor = $('cursor');
+  painter.onCursor = (pos) => {
+    if (!pos) {
+      cursor.classList.add('hidden');
+      return;
+    }
+    cursor.classList.remove('hidden');
+    const size = Math.max(6, pos.size);
+    cursor.style.left = `${pos.x}px`;
+    cursor.style.top = `${pos.y}px`;
+    cursor.style.width = cursor.style.height = `${size}px`;
+  };
+
+  // ── undo, redo, download ────────────────────────────────────────────
+  $('undo').addEventListener('click', () => painter.undo());
+  $('redo').addEventListener('click', () => painter.redo());
+  window.addEventListener('keydown', (e) => {
+    if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z') return;
+    e.preventDefault();
+    e.shiftKey ? painter.redo() : painter.undo();
+  });
+
+  $('download').addEventListener('click', async () => {
+    const blob = await painter.toBlob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `color-lab-${paper.id.replace(':', 'x')}.png`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  });
+
+  // ── palette and dish ────────────────────────────────────────────────
+  function renderPans() {
+    const set = getPalette(setId);
+    $('pans').innerHTML = set.paints
+      .map((p) => {
+        const count = dish.get(p.name)?.count ?? 0;
+        return `<button class="pan relative text-center" data-name="${p.name}" data-hex="${p.hex}" aria-label="Add a dab of ${p.name}">
+          <span class="flex h-[46px] items-center justify-center rounded-xl bg-white shadow-[inset_0_2px_4px_rgba(90,80,60,0.12)] transition hover:-translate-y-0.5 dark:bg-gray-700">
+            <span class="cake relative block h-[30px] w-9 overflow-hidden rounded-[9px]" style="background:${p.hex};${p.name === 'White' ? 'box-shadow:inset 0 0 0 1px #ece9e2' : ''}">
+              <span class="absolute left-[5px] top-1 h-1.5 w-3.5 -rotate-12 rounded-full bg-white/55"></span>
+            </span>
+          </span>
+          <span class="mt-1.5 block whitespace-nowrap text-[10px] tracking-tight font-medium text-gray-500 dark:text-gray-400">${p.name}</span>
+          ${count ? `<span class="absolute -right-1 -top-1.5 flex h-[19px] min-w-[19px] items-center justify-center rounded-full bg-primary-600 px-1.5 text-[10px] font-bold text-white ring-2 ring-[#fbfaf8] dark:ring-[#23242d]">×${count}</span>` : ''}
+        </button>`;
+      })
+      .join('');
+  }
+
+  function renderRecipes() {
+    const set = getPalette(setId);
+    const hexOf = (name: string) => set.paints.find((p) => p.name === name)!.hex;
+    $('recipes').innerHTML = set.recipes
+      .map((r, i) => {
+        const parts = Object.entries(r.dabs).map(([name, amount]) => ({ hex: hexOf(name), amount }));
+        const result = mixMany(parts);
+        const names = Object.keys(r.dabs)
+          .map((n) => `<i class="inline-block h-2.5 w-2.5 rounded-full" style="background:${hexOf(n)}"></i>${n}`)
+          .join(' + ');
+        return `<button class="recipe flex items-center gap-2.5 rounded-[14px] border border-gray-100 px-2.5 py-2.5 text-left transition hover:border-primary-200 hover:bg-primary-50/40 dark:border-gray-800 dark:hover:border-primary-500/40 dark:hover:bg-primary-500/5" data-i="${i}">
+          <span class="dab h-8 w-8 shrink-0" style="background:${result}"></span>
+          <span class="min-w-0 flex-1">
+            <b class="block text-[12.5px] text-gray-900 dark:text-gray-100">${r.name}</b>
+            <small class="flex items-center gap-1 whitespace-nowrap text-[11px] text-gray-400">${names}</small>
+          </span>
+          <span class="text-xs font-semibold text-primary-600 dark:text-primary-400">Mix it →</span>
+        </button>`;
+      })
+      .join('');
+  }
+
+  function renderDish() {
+    const parts = [...dish.values()].map((d) => ({ hex: d.hex, amount: d.count }));
+    dishColor = mixMany(parts);
+    dishRenderer.update(parts, dishColor);
+    $('dish-empty').classList.toggle('hidden', !!dishColor);
+    $('dish-hint').classList.toggle('hidden', !dishColor);
+    $('dish-hint').classList.toggle('flex', !!dishColor);
+    $('wipe').classList.toggle('hidden', !dishColor);
+    $('wipe').classList.toggle('flex', !!dishColor);
+    $('chips').innerHTML = [...dish.entries()]
+      .map(
+        ([name, d]) => `<span class="flex items-center gap-1.5 rounded-full border border-gray-200 py-1 pl-1 pr-1 text-xs font-semibold text-gray-900 dark:border-gray-700 dark:text-gray-100">
+          <i class="block h-[18px] w-[18px] rounded-full" style="background:${d.hex};box-shadow:inset 0 0 0 1px rgba(0,0,0,0.08)"></i>${name} ×${d.count}
+          <button class="less flex h-5 w-5 items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-gray-800" data-name="${name}" aria-label="Remove one dab of ${name}">−</button>
+        </span>`,
+      )
+      .join('');
+    renderPans();
+  }
+
+  function addDab(name: string, hex: string, n = 1) {
+    const d = dish.get(name);
+    if (d) d.count = Math.min(9, d.count + n);
+    else dish.set(name, { hex, count: n });
+    renderDish();
+  }
+
+  $('pans').addEventListener('click', (e) => {
+    const pan = (e.target as HTMLElement).closest<HTMLButtonElement>('.pan');
+    if (!pan) return;
+    addDab(pan.dataset.name!, pan.dataset.hex!);
+  });
+  $('chips').addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('.less');
+    if (!btn) return;
+    const d = dish.get(btn.dataset.name!)!;
+    if (--d.count <= 0) dish.delete(btn.dataset.name!);
+    renderDish();
+  });
+  $('wipe').addEventListener('click', () => {
+    dish.clear();
+    renderDish();
+  });
+  $('recipes').addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('.recipe');
+    if (!btn) return;
+    const set = getPalette(setId);
+    const recipe = set.recipes[Number(btn.dataset.i)];
+    dish.clear();
+    Object.entries(recipe.dabs).forEach(([name, count]) => dish.set(name, { hex: set.paints.find((p) => p.name === name)!.hex, count }));
+    renderDish();
+  });
+  $('dish').addEventListener('click', () => {
+    if (!dishColor) {
+      toast('Tap a paint above to add some to the dish.');
+      return;
+    }
+    if (painter.brush === 'eraser' || painter.brush === 'blend') painter.setBrush('round');
+    painter.dip(dishColor);
+    const dab = $('brush-dab');
+    dab.classList.remove('pop');
+    void dab.offsetWidth;
+    dab.classList.add('pop');
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('.set-btn').forEach((b) =>
+    b.addEventListener('click', () => {
+      setId = b.dataset.set as PaletteSet['id'];
+      document.querySelectorAll('.set-btn').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      renderPans();
+      renderRecipes();
+    }),
+  );
+
+  // ── start ───────────────────────────────────────────────────────────
+  renderPans();
+  renderRecipes();
+  renderDish();
+  startPaper(paper);
+  // The signature is drawn with Inter. If the font arrives after the first draw, redraw the blank paper.
+  document.fonts.load('500 15px Inter').then(() => {
+    if (painter.state.isEmpty && !painter.state.canUndo) startPaper(paper);
+  });
+</script>
