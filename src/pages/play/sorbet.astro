@@ -19,11 +19,11 @@ const brushes = [
 ];
 ---
 
-<BaseLayout title="Color Lab" description="Mix colors the way real paint does, then paint with them and download your art.">
+<BaseLayout title="Sorbet" description="Mix pastel paints the way real paint mixes, then paint with them and download your art.">
   <a href={`${base}/play`} class="text-sm text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300">← Back to games</a>
 
   <header class="mt-4 mb-8 border-b border-gray-100 dark:border-gray-800 pb-6">
-    <h1 class="text-3xl font-extrabold leading-tight sm:text-4xl">Color Lab</h1>
+    <h1 class="flex items-center gap-2.5 text-3xl font-extrabold leading-tight sm:text-4xl"><svg viewBox="0 0 24 24" class="h-9 w-9 sm:h-10 sm:w-10" aria-hidden="true"><path d="M6 13h12l-1.6 7.2a1.5 1.5 0 01-1.5 1.2H9.1a1.5 1.5 0 01-1.5-1.2z" fill="#C3A8E0"></path><circle cx="9.3" cy="10.6" r="4" fill="#EEA9C3"></circle><circle cx="14.8" cy="10.3" r="4" fill="#9ED8C0"></circle><circle cx="12" cy="6.4" r="3.6" fill="#F8E08E"></circle><circle cx="11" cy="5.4" r="1" fill="#fff" opacity="0.6"></circle></svg>Sorbet</h1>
     <p class="mt-3 text-lg text-gray-500 dark:text-gray-400">
       Dab some paint on the palette, swirl it into a new color, then paint. It mixes the way real paint does,
       so soft colors stay soft.
@@ -117,7 +117,7 @@ const brushes = [
           <div id="brush-dab" class="dab h-10 w-10 bg-gray-100 dark:bg-gray-800"></div>
           <div class="leading-tight">
             <p id="brush-title" class="whitespace-nowrap text-[13px] font-semibold text-gray-900 dark:text-gray-100">Brush is clean</p>
-            <p id="brush-sub" class="whitespace-nowrap text-[11px] text-gray-400">Tap the mixing dish to load it</p>
+            <p id="brush-sub" class="whitespace-nowrap text-[11px] text-gray-400">Add paint to the dish to load it</p>
           </div>
         </div>
       </div>
@@ -135,14 +135,14 @@ const brushes = [
 
       <div class="ceramic mt-3.5 rounded-[18px] p-3.5">
         <div id="pans" class="grid grid-cols-5 gap-x-2.5 gap-y-3"></div>
-        <button id="dish" class="dish group relative mt-3.5 block w-full rounded-[22px] p-2.5" aria-label="Tap to dip your brush">
+        <button id="dish" class="dish group relative mt-3.5 block w-full rounded-[22px] p-2.5" aria-label="Paint with this color">
           <canvas id="dish-canvas" width="480" height="240" class="block w-full"></canvas>
           <span id="dish-empty" class="absolute inset-0 flex items-center justify-center px-6 text-center text-xs text-gray-400">
             Tap a paint above to add it here
           </span>
           <span id="dish-hint" class="absolute bottom-4 right-4 hidden items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-[11px] font-semibold text-gray-700 shadow-sm transition group-hover:bg-white">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"></path></svg>
-            Tap to dip your brush
+            Paint with this
           </span>
         </button>
       </div>
@@ -171,6 +171,9 @@ const brushes = [
 </BaseLayout>
 
 <style>
+  /* Lora italic is used for the small "Sorbet" signature on the paper. */
+  @import url('https://fonts.googleapis.com/css2?family=Lora:ital,wght@1,500&display=swap');
+
   .desk {
     background-color: #f3f1ec;
     background-image: radial-gradient(rgba(120, 100, 70, 0.07) 1px, transparent 1px);
@@ -269,10 +272,10 @@ const brushes = [
 </style>
 
 <script>
-  import { DishRenderer } from '../../lib/color-lab/dish';
-  import { mixMany } from '../../lib/color-lab/mixer';
-  import { Painter, type BrushId, type PainterState } from '../../lib/color-lab/painter';
-  import { getPalette, type PaletteSet } from '../../lib/color-lab/palettes';
+  import { DishRenderer } from '../../lib/sorbet/dish';
+  import { mixMany } from '../../lib/sorbet/mixer';
+  import { Painter, type BrushId, type PainterState } from '../../lib/sorbet/painter';
+  import { getPalette, type PaletteSet } from '../../lib/sorbet/palettes';
 
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -363,30 +366,25 @@ const brushes = [
 
   function renderBrush(s: PainterState) {
     document.querySelectorAll<HTMLButtonElement>('[data-brush]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.brush === s.brush)));
-    const hasPaint = !!s.color && s.load > 0.02;
+    const hasPaint = !!s.color;
     document.querySelectorAll<SVGPathElement>('.brush-tip').forEach((tip) => {
       const paintBrush = tip.dataset.tip !== 'blend';
       tip.setAttribute('fill', paintBrush && hasPaint && tip.dataset.tip === s.brush ? s.color! : '#e8e1d6');
     });
     const dab = $('brush-dab');
     dab.style.backgroundColor = s.color ?? '';
-    dab.style.opacity = s.color ? String(0.35 + 0.65 * s.load) : '1';
     if (!s.color) {
       $('brush-title').textContent = 'Brush is clean';
-      $('brush-sub').textContent = 'Tap the mixing dish to load it';
-    } else if (s.load <= 0.02) {
-      $('brush-title').textContent = 'Out of paint';
-      $('brush-sub').textContent = 'Dip again to refill';
+      $('brush-sub').textContent = 'Add paint to the dish to load it';
     } else {
       $('brush-title').textContent = 'On your brush';
-      $('brush-sub').textContent = 'Dip again to refill';
+      $('brush-sub').textContent = 'Changes when you mix';
     }
     $<HTMLButtonElement>('undo').disabled = !s.canUndo;
     $<HTMLButtonElement>('redo').disabled = !s.canRedo;
   }
   painter.onChange = renderBrush;
-  painter.onNeedPaint = () =>
-    toast(dishColor ? 'Your brush is dry. Tap the mixing dish to load it.' : 'Add some paint to the dish, then tap it to load your brush.');
+  painter.onNeedPaint = () => toast(dishColor ? 'Tap the mixing dish to load your brush.' : 'Tap a paint on the palette to start.');
 
   const cursor = $('cursor');
   painter.onCursor = (pos) => {
@@ -415,7 +413,7 @@ const brushes = [
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `color-lab-${paper.id.replace(':', 'x')}.png`;
+    a.download = `sorbet-${paper.id.replace(':', 'x')}.png`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   });
@@ -461,10 +459,23 @@ const brushes = [
       .join('');
   }
 
+  function loadBrush() {
+    if (!dishColor) return;
+    if (painter.brush === 'eraser') painter.setBrush('round');
+    painter.dip(dishColor);
+    const dab = $('brush-dab');
+    dab.classList.remove('pop');
+    void dab.offsetWidth;
+    dab.classList.add('pop');
+  }
+
   function renderDish() {
     const parts = [...dish.values()].map((d) => ({ hex: d.hex, amount: d.count }));
+    const prev = dishColor;
     dishColor = mixMany(parts);
     dishRenderer.update(parts, dishColor);
+    // The brush follows the dish: a new mix loads it right away.
+    if (dishColor && dishColor !== prev) loadBrush();
     $('dish-empty').classList.toggle('hidden', !!dishColor);
     $('dish-hint').classList.toggle('hidden', !dishColor);
     $('dish-hint').classList.toggle('flex', !!dishColor);
@@ -518,12 +529,8 @@ const brushes = [
       toast('Tap a paint above to add some to the dish.');
       return;
     }
-    if (painter.brush === 'eraser' || painter.brush === 'blend') painter.setBrush('round');
-    painter.dip(dishColor);
-    const dab = $('brush-dab');
-    dab.classList.remove('pop');
-    void dab.offsetWidth;
-    dab.classList.add('pop');
+    if (painter.brush === 'blend') painter.setBrush('round');
+    loadBrush();
   });
 
   document.querySelectorAll<HTMLButtonElement>('.set-btn').forEach((b) =>
@@ -540,8 +547,8 @@ const brushes = [
   renderRecipes();
   renderDish();
   startPaper(paper);
-  // The signature is drawn with Inter. If the font arrives after the first draw, redraw the blank paper.
-  document.fonts.load('500 15px Inter').then(() => {
+  // The signature uses Inter and Lora. If they arrive after the first draw, redraw the blank paper.
+  Promise.all([document.fonts.load('500 15px Inter'), document.fonts.load('italic 500 22px Lora')]).then(() => {
     if (painter.state.isEmpty && !painter.state.canUndo) startPaper(paper);
   });
 </script>
