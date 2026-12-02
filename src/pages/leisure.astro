@@ -66,10 +66,13 @@ const books: Book[] = [
 // Art gallery (placeholder images from Unsplash) — each piece lists the tools
 // used as tags. Swap `id` for your own photos later (put files in /public and
 // point src/full at them).
-type ArtPiece = { title: string; tools: string[]; id: string; alt: string };
+// For your own work, set `src` to a file in /public instead of an Unsplash `id`.
+type ArtPiece = { title: string; tools: string[]; id?: string; src?: string; alt: string };
 const U = (id: string, w: number, q: number) =>
   `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=${q}`;
+const artSrc = (p: ArtPiece, w: number, q: number) => p.src ?? U(p.id ?? '', w, q);
 const artPieces: ArtPiece[] = [
+  { title: 'Three scoops', tools: ['Sorbet', 'Digital painting'], src: '/art/sorbet-three-scoops.jpg', alt: 'Soft painting of a purple cup with pink, yellow and green sorbet scoops' },
   { title: 'Boats on the river', tools: ['Oil on canvas', 'Palette knife'], id: 'photo-1578926375605-eaf7559b1458', alt: 'Oil painting of people in a boat on a river' },
   { title: 'Cabin in the woods', tools: ['Oil pastels', 'Textured board'], id: 'photo-1578301996581-bf7caec556c0', alt: 'Painting of a cabin and trees' },
   { title: 'Flowers in bloom', tools: ['Watercolor', 'Cold-press paper'], id: 'photo-1579783900882-c0d3dad7b119', alt: 'Painting of pink and white flowers' },
@@ -215,12 +218,12 @@ const journalPrompts: JournalPrompt[] = [
             <button
               type="button"
               class="art-item group block overflow-hidden rounded-xl border border-gray-100 text-left shadow-sm transition hover:border-primary-200 hover:shadow-md dark:border-gray-800 dark:bg-gray-900 dark:hover:border-primary-700"
-              data-full={U(p.id, 1600, 80)}
+              data-full={artSrc(p, 1600, 80)}
               data-alt={p.alt}
             >
               <div class="relative aspect-[4/3] w-full overflow-hidden bg-gray-100 dark:bg-gray-800">
                 <img
-                  src={U(p.id, 800, 70)}
+                  src={artSrc(p, 800, 70)}
                   alt={p.alt}
                   loading="lazy"
                   class="h-full w-full object-cover transition duration-300 group-hover:scale-105"
