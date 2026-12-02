@@ -61,6 +61,11 @@ const brushes = [
           <button id="redo" class="icon-btn" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled>
             <svg fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-[17px] w-[17px]"><path stroke-linecap="round" stroke-linejoin="round" d="M15 15l6-6m0 0l-6-6m6 6H9a6 6 0 000 12h3"></path></svg>
           </button>
+          <input id="photo-input" type="file" accept="image/*" class="hidden" />
+          <button id="photo" class="soft-btn flex items-center gap-1.5 whitespace-nowrap" title="Paint on your own photo">
+            <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 21h16.5A1.5 1.5 0 0021.75 19.5V4.5A1.5 1.5 0 0020.25 3H3.75A1.5 1.5 0 002.25 4.5v15A1.5 1.5 0 003.75 21zM14.25 8.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"></path></svg>
+            Add photo
+          </button>
           <button id="new-paper" class="soft-btn whitespace-nowrap">New paper</button>
           <button id="download" class="btn-primary gap-1.5">
             <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"></path></svg>
@@ -86,39 +91,85 @@ const brushes = [
         <span id="size-label" class="absolute bottom-2 right-4 text-[11px] font-medium text-[#a89f8e] dark:text-gray-500">1080 × 1080 px</span>
       </div>
 
-      <div class="mt-3 flex items-end gap-1 overflow-x-auto rounded-[18px] border border-gray-100 bg-white px-3 pb-2.5 pt-3 dark:border-gray-800 dark:bg-gray-900 sm:px-4" role="group" aria-label="Brushes">
-        {brushes.map((b) => (
-          <button class="tool-btn" data-brush={b.id} aria-pressed={b.id === 'round' ? 'true' : 'false'} aria-label={`${b.label} brush`}>
+      <div class="mt-3 flex flex-wrap items-end gap-x-0.5 gap-y-3 rounded-[18px] border border-gray-100 bg-white px-2.5 pb-2.5 pt-3 dark:border-gray-800 dark:bg-gray-900 sm:px-4">
+        <div class="flex items-end gap-0.5" role="group" aria-label="Brushes">
+          {brushes.map((b) => (
+            <button class="tool-btn" data-brush={b.id} aria-pressed={b.id === 'round' ? 'true' : 'false'} aria-label={`${b.label} brush`}>
+              <svg width="40" height="96" viewBox="0 6 40 104" aria-hidden="true">
+                <path class="brush-tip" data-tip={b.id} d={b.tip} fill="#e8e1d6"></path>
+                <rect x={20 - b.ferrule - 1} y="38" width={2 * b.ferrule + 2} height="18" rx="2" fill="#c9cdd6"></rect>
+                <rect x={20 - b.ferrule - 1} y="38" width={2 * b.ferrule + 2} height="3" fill="#b3b8c3"></rect>
+                <path class="brush-handle" d={`M${20 - b.ferrule} 56 L17.5 108 L22.5 108 L${20 + b.ferrule} 56 Z`}></path>
+              </svg>
+              <span>{b.label}</span>
+            </button>
+          ))}
+          <button class="tool-btn" data-brush="eraser" aria-pressed="false" aria-label="Eraser">
             <svg width="40" height="96" viewBox="0 6 40 104" aria-hidden="true">
-              <path class="brush-tip" data-tip={b.id} d={b.tip} fill="#e8e1d6"></path>
-              <rect x={20 - b.ferrule - 1} y="38" width={2 * b.ferrule + 2} height="18" rx="2" fill="#c9cdd6"></rect>
-              <rect x={20 - b.ferrule - 1} y="38" width={2 * b.ferrule + 2} height="3" fill="#b3b8c3"></rect>
-              <path class="brush-handle" d={`M${20 - b.ferrule} 56 L17.5 108 L22.5 108 L${20 + b.ferrule} 56 Z`}></path>
+              <g transform="rotate(-20 20 85)"><rect x="9" y="68" width="22" height="34" rx="5" fill="#f4c9cf"></rect><rect x="9" y="68" width="22" height="13" rx="5" fill="#e9a8b2"></rect></g>
             </svg>
-            <span>{b.label}</span>
+            <span>Eraser</span>
           </button>
-        ))}
-        <span class="mx-1.5 w-px self-stretch bg-gray-100 dark:bg-gray-800 sm:mx-2" aria-hidden="true"></span>
-        <button id="clean" class="tool-btn" aria-label="Clean the brush in water">
-          <svg width="40" height="96" viewBox="0 6 40 104" aria-hidden="true">
-            <path d="M8 58 L10 104 Q20 108 30 104 L32 58Z" fill="#eaf3f8" stroke="#c6d3dc" stroke-width="1.5"></path>
-            <path id="water" d="M9.5 76 L10.8 103 Q20 106.5 29.2 103 L30.5 76Z" fill="#d4e6f0"></path>
-            <ellipse cx="20" cy="58" rx="12" ry="3" fill="#f5fafc" stroke="#c6d3dc" stroke-width="1.5"></ellipse>
-          </svg>
-          <span>Clean</span>
-        </button>
-        <button class="tool-btn" data-brush="eraser" aria-pressed="false" aria-label="Eraser">
-          <svg width="40" height="96" viewBox="0 6 40 104" aria-hidden="true">
-            <g transform="rotate(-20 20 85)"><rect x="9" y="68" width="22" height="34" rx="5" fill="#f4c9cf"></rect><rect x="9" y="68" width="22" height="13" rx="5" fill="#e9a8b2"></rect></g>
-          </svg>
-          <span>Eraser</span>
-        </button>
-        <div class="ml-auto flex shrink-0 items-center gap-2.5 pb-2 pl-3">
-          <div id="brush-dab" class="dab h-10 w-10 bg-gray-100 dark:bg-gray-800"></div>
-          <div class="leading-tight">
-            <p id="brush-title" class="whitespace-nowrap text-[13px] font-semibold text-gray-900 dark:text-gray-100">Brush is clean</p>
-            <p id="brush-sub" class="whitespace-nowrap text-[11px] text-gray-400">Add paint to the dish to load it</p>
+        </div>
+
+        <span class="mx-1 hidden w-px self-stretch bg-gray-100 dark:bg-gray-800 sm:block" aria-hidden="true"></span>
+
+        <!-- Brush size -->
+        <div class="station-item px-1">
+          <div class="flex h-[60px] w-full items-center justify-center" aria-hidden="true">
+            <span id="size-dot" class="block rounded-full"></span>
           </div>
+          <div class="flex items-center gap-1.5">
+            <i class="block h-1 w-1 rounded-full bg-gray-300 dark:bg-gray-600" aria-hidden="true"></i>
+            <input id="size" type="range" min="0" max="100" step="0.1" value="52.3" class="size-range w-[60px]" aria-label="Brush size" title="Brush size. Shortcut: [ and ]" />
+            <i class="block h-2.5 w-2.5 rounded-full bg-gray-300 dark:bg-gray-600" aria-hidden="true"></i>
+          </div>
+          <span>Size</span>
+        </div>
+
+        <!-- What's on the brush: a little tray, a swap button and a water bowl -->
+        <div class="ml-auto flex items-end" role="group" aria-label="Paint on your brush">
+          <div class="station-item" title="The color on your brush">
+            <svg width="60" height="56" viewBox="4 4 72 56" aria-hidden="true">
+              <ellipse cx="40" cy="37" rx="36" ry="17" fill="rgba(90,80,60,0.10)"></ellipse>
+              <ellipse class="plate" cx="40" cy="34" rx="36" ry="17"></ellipse>
+              <ellipse class="plate-well" cx="40" cy="33" rx="27" ry="11.5"></ellipse>
+              <g id="tray-blob" class="tray-blob blob-empty">
+                <path id="tray-paint" d="M20 33 C20 26.5 31 24 40 24.5 C50 25 60 27 60 33 C60 39 49 42 39 41.5 C29 41 20 39 20 33 Z" fill="#e8e1d6"></path>
+                <ellipse cx="32" cy="28.5" rx="7" ry="2" fill="#fff" opacity="0.5"></ellipse>
+              </g>
+            </svg>
+            <span id="tray-label">Empty</span>
+          </div>
+
+          <button id="swap" class="station-btn" disabled aria-label="Use the new mix on your brush" title="Use the color in your mixing dish">
+            <span class="flex h-[56px] items-center">
+              <span class="swap-disc relative flex h-10 w-10 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-800">
+                <span id="swap-color" class="absolute inset-0 rounded-full"></span>
+                <span class="relative flex h-6 w-6 items-center justify-center rounded-full bg-white/90 text-gray-700 shadow-sm dark:bg-gray-900/90 dark:text-gray-200">
+                  <svg class="swap-icon h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"></path></svg>
+                </span>
+              </span>
+            </span>
+            <span>Swap color</span>
+          </button>
+
+          <button id="wash" class="station-btn" aria-label="Wash the brush in water" title="Wash the brush">
+            <svg width="54" height="56" viewBox="4 2 64 58" aria-hidden="true" overflow="visible">
+              <defs>
+                <clipPath id="water-clip"><ellipse cx="36" cy="27" rx="27" ry="8"></ellipse></clipPath>
+                <filter id="ink-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.4"></feGaussianBlur></filter>
+              </defs>
+              <ellipse cx="36" cy="55" rx="22" ry="3" fill="rgba(90,80,60,0.10)"></ellipse>
+              <path class="bowl" d="M6 27 C6 44 19 55 36 55 C53 55 66 44 66 27 Z"></path>
+              <ellipse class="bowl-rim" cx="36" cy="27" rx="30" ry="9.5"></ellipse>
+              <ellipse id="bowl-water" cx="36" cy="27" rx="27" ry="8"></ellipse>
+              <g clip-path="url(#water-clip)"><g id="ink" filter="url(#ink-blur)"></g></g>
+              <ellipse id="ripple" cx="36" cy="27" rx="7" ry="2.2" fill="none" stroke="#fff" stroke-width="1.2" opacity="0"></ellipse>
+              <ellipse cx="27" cy="24.5" rx="7" ry="1.4" fill="#fff" opacity="0.55"></ellipse>
+            </svg>
+            <span>Wash</span>
+          </button>
         </div>
       </div>
     </section>
@@ -135,14 +186,10 @@ const brushes = [
 
       <div class="ceramic mt-3.5 rounded-[18px] p-3.5">
         <div id="pans" class="grid grid-cols-5 gap-x-2.5 gap-y-3"></div>
-        <button id="dish" class="dish group relative mt-3.5 block w-full rounded-[22px] p-2.5" aria-label="Paint with this color">
+        <button id="dish" class="dish group relative mt-3.5 block w-full rounded-[22px] p-2.5" aria-label="Use this color on your brush">
           <canvas id="dish-canvas" width="480" height="240" class="block w-full"></canvas>
           <span id="dish-empty" class="absolute inset-0 flex items-center justify-center px-6 text-center text-xs text-gray-400">
             Tap a paint above to add it here
-          </span>
-          <span id="dish-hint" class="absolute bottom-4 right-4 hidden items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-[11px] font-semibold text-gray-700 shadow-sm transition group-hover:bg-white">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"></path></svg>
-            Paint with this
           </span>
         </button>
       </div>
@@ -218,7 +265,7 @@ const brushes = [
     @apply bg-white text-gray-900 shadow-sm dark:bg-gray-700 dark:text-gray-100;
   }
   .tool-btn {
-    @apply flex w-[58px] shrink-0 flex-col items-center rounded-xl pt-1 text-[11px] font-semibold text-gray-500 transition hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-gray-800;
+    @apply flex w-[52px] shrink-0 flex-col items-center rounded-xl pt-1 text-[11px] font-semibold text-gray-500 transition hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-gray-800;
   }
   .tool-btn svg {
     transition: transform 0.2s ease;
@@ -238,6 +285,135 @@ const brushes = [
   }
   .tool-btn[aria-pressed='true'] .brush-handle {
     fill: #7c86ef;
+  }
+  .station-item {
+    @apply flex shrink-0 flex-col items-center text-[11px] font-semibold text-gray-500 dark:text-gray-400;
+  }
+  .station-item > span:last-child,
+  .station-btn > span:last-child {
+    margin-top: 2px;
+    padding-bottom: 4px;
+    white-space: nowrap;
+  }
+  .station-btn {
+    @apply flex shrink-0 flex-col items-center rounded-xl px-1 pt-1 text-[11px] font-semibold text-gray-500 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent dark:text-gray-400 dark:hover:bg-gray-800 dark:disabled:hover:bg-transparent;
+  }
+  .size-range {
+    accent-color: #7c86ef;
+  }
+  #size-dot {
+    transition: width 0.12s ease, height 0.12s ease, background-color 0.3s ease;
+  }
+  .plate {
+    fill: #fbfaf8;
+    stroke: #e6e0d5;
+    stroke-width: 1.2;
+  }
+  .plate-well {
+    fill: #f2eee7;
+  }
+  :global(.dark) .plate {
+    fill: #2c2e38;
+    stroke: #3a3d4a;
+  }
+  :global(.dark) .plate-well {
+    fill: #262832;
+  }
+  .tray-blob {
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: opacity 0.4s ease, transform 0.4s ease, filter 0.4s ease;
+  }
+  .tray-blob.blob-empty {
+    opacity: 0;
+    transform: scale(0.35);
+    filter: blur(3px);
+  }
+  #swap-color {
+    transition: background-color 0.3s ease;
+  }
+  .swap-icon {
+    transition: transform 0.45s ease;
+  }
+  .station-btn:not(:disabled):hover .swap-icon {
+    transform: rotate(180deg);
+  }
+  .bowl {
+    fill: #eef5f9;
+    stroke: #c6d3dc;
+    stroke-width: 1.2;
+  }
+  .bowl-rim {
+    fill: #f7fbfd;
+    stroke: #c6d3dc;
+    stroke-width: 1.2;
+  }
+  #bowl-water {
+    fill: #d4e6f0;
+    transition: fill 1.4s ease;
+  }
+  :global(.dark) .bowl {
+    fill: #2a3440;
+    stroke: #3d4b58;
+  }
+  :global(.dark) .bowl-rim {
+    fill: #31404d;
+    stroke: #3d4b58;
+  }
+  :global(.dark) #bowl-water {
+    fill: #3a5466;
+  }
+  :global(.ink-drop),
+  #ripple {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  :global(.ink-drop) {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .swap-ready .swap-disc {
+      animation: ready-pulse 1.8s ease-out infinite;
+    }
+    @keyframes ready-pulse {
+      0% {
+        box-shadow: 0 0 0 0 rgba(124, 134, 239, 0.45);
+      }
+      70%,
+      100% {
+        box-shadow: 0 0 0 9px rgba(124, 134, 239, 0);
+      }
+    }
+    /* Paint leaves the brush and slowly dissolves into the water. */
+    :global(.ink-drop) {
+      animation: ink 2.1s ease-out var(--delay) both;
+    }
+    @keyframes ink {
+      0% {
+        opacity: 1;
+        transform: translate(0, -3px) scale(0.3);
+      }
+      35% {
+        opacity: 0.9;
+      }
+      100% {
+        opacity: 0;
+        transform: translate(var(--dx), var(--dy)) scale(2.4);
+      }
+    }
+    #ripple.go {
+      animation: ripple 0.9s ease-out;
+    }
+    @keyframes ripple {
+      0% {
+        opacity: 0.9;
+        transform: scale(0.3);
+      }
+      100% {
+        opacity: 0;
+        transform: scale(2.2);
+      }
+    }
   }
   .ceramic {
     background: #fbfaf8;
@@ -273,7 +449,7 @@ const brushes = [
 
 <script>
   import { DishRenderer } from '../../lib/sorbet/dish';
-  import { mixMany } from '../../lib/sorbet/mixer';
+  import { mixMany, mixTwo } from '../../lib/sorbet/mixer';
   import { Painter, type BrushId, type PainterState } from '../../lib/sorbet/painter';
   import { getPalette, type PaletteSet } from '../../lib/sorbet/palettes';
 
@@ -289,7 +465,8 @@ const brushes = [
   const sheet = $('sheet');
   const painter = new Painter(sheet);
   const dishRenderer = new DishRenderer($<HTMLCanvasElement>('dish-canvas'));
-  let paper = { id: '1:1', w: 1080, h: 1080 };
+  type Paper = { id: string; w: number; h: number; photo?: HTMLImageElement };
+  let paper: Paper = { id: '1:1', w: 1080, h: 1080 };
 
   // ── toast ───────────────────────────────────────────────────────────
   let toastTimer = 0;
@@ -310,23 +487,31 @@ const brushes = [
     sheet.style.width = `${Math.min(availW, maxH * ratio)}px`;
   }
 
-  function startPaper(next: typeof paper) {
+  function startPaper(next: Paper) {
     paper = next;
-    painter.newPaper(paper.w, paper.h);
+    painter.newPaper(paper.w, paper.h, paper.photo);
     document.querySelectorAll<HTMLButtonElement>('.paper-btn').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.paper === paper.id)));
     $('size-label').textContent = `${paper.w} × ${paper.h} px`;
     fitSheet();
+    renderSize();
   }
 
-  let pending: typeof paper | null = null;
-  function askNewPaper(next: typeof paper) {
+  let pending: Paper | null = null;
+  function askNewPaper(next: Paper) {
     if (painter.state.isEmpty) {
       startPaper(next);
       return;
     }
     pending = next;
-    $('confirm-text').textContent =
-      next.id === paper.id ? 'Start a new paper? This clears your painting.' : `Switch to a ${next.id} paper? This clears your painting.`;
+    const newPhoto = !!next.photo && next.photo !== paper.photo;
+    $('confirm-text').textContent = newPhoto
+      ? 'Use this photo? This clears your painting.'
+      : next.photo
+        ? 'Start over on this photo? This clears your painting.'
+        : next.id === paper.id
+          ? 'Start a new paper? This clears your painting.'
+          : `Switch to a ${next.id} paper? This clears your painting.`;
+    $('confirm-yes').textContent = newPhoto ? 'Use photo' : 'Start new';
     $('confirm').classList.replace('hidden', 'flex');
   }
   const closeConfirm = () => {
@@ -346,21 +531,134 @@ const brushes = [
     }),
   );
   $('new-paper').addEventListener('click', () => askNewPaper(paper));
-  window.addEventListener('resize', fitSheet);
+  window.addEventListener('resize', () => {
+    fitSheet();
+    renderSize();
+  });
+
+  // ── your own photo ──────────────────────────────────────────────────
+  // The photo becomes the paper. Big photos are scaled down, small ones up,
+  // so brushes feel the same as on the normal papers.
+  function photoSize(w: number, h: number) {
+    const scale = Math.min(1920 / Math.max(w, h), Math.max(1, 1080 / Math.min(w, h)));
+    return { w: Math.round(w * scale), h: Math.round(h * scale) };
+  }
+  let photoUrl = '';
+  $('photo').addEventListener('click', () => $<HTMLInputElement>('photo-input').click());
+  $('photo-input').addEventListener('change', async (e) => {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.src = url;
+    try {
+      await img.decode();
+    } catch {
+      URL.revokeObjectURL(url);
+      toast("This file can't be opened. Try a JPG or PNG photo.");
+      return;
+    }
+    if (photoUrl) URL.revokeObjectURL(photoUrl);
+    photoUrl = url;
+    askNewPaper({ id: 'photo', ...photoSize(img.naturalWidth, img.naturalHeight), photo: img });
+  });
 
   // ── brushes ─────────────────────────────────────────────────────────
   document.querySelectorAll<HTMLButtonElement>('[data-brush]').forEach((b) =>
     b.addEventListener('click', () => painter.setBrush(b.dataset.brush as BrushId)),
   );
-  $('clean').addEventListener('click', () => {
-    if (!painter.state.color) return;
-    const water = $('water') as unknown as SVGPathElement;
-    water.setAttribute('fill', painter.state.color);
-    water.style.opacity = '0.45';
-    setTimeout(() => {
-      water.setAttribute('fill', '#d4e6f0');
-      water.style.opacity = '1';
-    }, 900);
+  // ── brush size ──────────────────────────────────────────────────────
+  // The slider goes from 0.3x to 3x of each brush's normal size.
+  const sizeInput = $<HTMLInputElement>('size');
+  const toMul = (v: number) => 0.3 * 10 ** (v / 100);
+  function renderSize() {
+    const dot = $('size-dot');
+    const css = (painter.brushDiameter() * sheet.clientWidth) / painter.width;
+    const d = Math.max(3, Math.min(54, css || 0));
+    dot.style.width = dot.style.height = `${d}px`;
+    const color = painter.state.color;
+    const eraser = painter.brush === 'eraser';
+    dot.style.backgroundColor = eraser ? 'transparent' : (color ?? '#cfd2db');
+    dot.style.boxShadow = eraser ? 'inset 0 0 0 1.5px #a9aec0' : 'inset 0 0 0 1px rgba(0,0,0,0.06)';
+  }
+  function setSize(v: number) {
+    sizeInput.value = String(Math.max(0, Math.min(100, v)));
+    painter.setSizeMul(toMul(Number(sizeInput.value)));
+  }
+  sizeInput.addEventListener('input', () => setSize(Number(sizeInput.value)));
+  window.addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement).closest('input, textarea')) return;
+    if (e.key === '[') setSize(Number(sizeInput.value) - 8);
+    if (e.key === ']') setSize(Number(sizeInput.value) + 8);
+  });
+
+  // ── tray, swap and wash ─────────────────────────────────────────────
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  let trayColor: string | null = null;
+  let trayTimer = 0;
+
+  function renderStation(s: PainterState) {
+    // Tray: shows the paint on the brush. A new color dissolves out, then the next one settles in.
+    const blob = $('tray-blob');
+    const paint = $('tray-paint');
+    clearTimeout(trayTimer);
+    if (!s.color) {
+      blob.classList.add('blob-empty');
+    } else if (s.color !== trayColor && trayColor) {
+      blob.classList.add('blob-empty');
+      trayTimer = window.setTimeout(() => {
+        paint.setAttribute('fill', s.color!);
+        blob.classList.remove('blob-empty');
+      }, 260);
+    } else {
+      paint.setAttribute('fill', s.color);
+      blob.classList.remove('blob-empty');
+    }
+    trayColor = s.color;
+    $('tray-label').textContent = s.color ? 'On brush' : 'Empty';
+
+    // Swap: ready when the mixing dish holds a color that isn't on the brush yet.
+    const swap = $<HTMLButtonElement>('swap');
+    const ready = !!dishColor && dishColor.toLowerCase() !== s.color?.toLowerCase();
+    swap.disabled = !ready;
+    swap.classList.toggle('swap-ready', ready);
+    $('swap-color').style.backgroundColor = dishColor ?? '';
+  }
+
+  // Paint leaves the brush as little clouds that spread out and fade in the water.
+  function dissolve(color: string) {
+    const ink = $('ink');
+    ink.innerHTML = '';
+    for (let i = 0; i < 7; i++) {
+      const c = document.createElementNS(SVG_NS, 'circle');
+      c.setAttribute('cx', String(36 + (Math.random() - 0.5) * 10));
+      c.setAttribute('cy', String(26 + Math.random() * 2));
+      c.setAttribute('r', String(3.4 + Math.random() * 2.6));
+      c.setAttribute('fill', color);
+      c.setAttribute('class', 'ink-drop');
+      c.style.setProperty('--dx', `${(Math.random() - 0.5) * 34}px`);
+      c.style.setProperty('--dy', `${(Math.random() - 0.35) * 8}px`);
+      c.style.setProperty('--delay', `${i * 80}ms`);
+      ink.appendChild(c);
+    }
+    const ripple = $('ripple');
+    ripple.classList.remove('go');
+    void ripple.getBoundingClientRect();
+    ripple.classList.add('go');
+    const water = $('bowl-water');
+    water.style.fill = mixTwo(color, '#d4e6f0', 0.45);
+    window.setTimeout(() => (water.style.fill = ''), 1500);
+  }
+
+  $('wash').addEventListener('click', () => {
+    const color = painter.state.color;
+    if (!color) {
+      toast('Your brush is already clean.');
+      return;
+    }
+    dissolve(color);
     painter.clean();
   });
 
@@ -371,20 +669,13 @@ const brushes = [
       const paintBrush = tip.dataset.tip !== 'blend';
       tip.setAttribute('fill', paintBrush && hasPaint && tip.dataset.tip === s.brush ? s.color! : '#e8e1d6');
     });
-    const dab = $('brush-dab');
-    dab.style.backgroundColor = s.color ?? '';
-    if (!s.color) {
-      $('brush-title').textContent = 'Brush is clean';
-      $('brush-sub').textContent = 'Add paint to the dish to load it';
-    } else {
-      $('brush-title').textContent = 'On your brush';
-      $('brush-sub').textContent = 'Changes when you mix';
-    }
+    renderStation(s);
+    renderSize();
     $<HTMLButtonElement>('undo').disabled = !s.canUndo;
     $<HTMLButtonElement>('redo').disabled = !s.canRedo;
   }
   painter.onChange = renderBrush;
-  painter.onNeedPaint = () => toast(dishColor ? 'Tap the mixing dish to load your brush.' : 'Tap a paint on the palette to start.');
+  painter.onNeedPaint = () => toast(dishColor ? 'Tap Swap color to put your mix on the brush.' : 'Tap a paint on the palette to start.');
 
   const cursor = $('cursor');
   painter.onCursor = (pos) => {
@@ -461,12 +752,8 @@ const brushes = [
 
   function loadBrush() {
     if (!dishColor) return;
-    if (painter.brush === 'eraser') painter.setBrush('round');
+    if (painter.brush === 'eraser' || painter.brush === 'blend') painter.setBrush('round');
     painter.dip(dishColor);
-    const dab = $('brush-dab');
-    dab.classList.remove('pop');
-    void dab.offsetWidth;
-    dab.classList.add('pop');
   }
 
   function renderDish() {
@@ -474,11 +761,10 @@ const brushes = [
     const prev = dishColor;
     dishColor = mixMany(parts);
     dishRenderer.update(parts, dishColor);
-    // The brush follows the dish: a new mix loads it right away.
-    if (dishColor && dishColor !== prev) loadBrush();
+    // A clean brush picks up the first mix right away. After that, Swap color puts a new mix on the brush,
+    // so you can mix the next color while still painting with the current one.
+    if (dishColor && dishColor !== prev && !painter.state.color) loadBrush();
     $('dish-empty').classList.toggle('hidden', !!dishColor);
-    $('dish-hint').classList.toggle('hidden', !dishColor);
-    $('dish-hint').classList.toggle('flex', !!dishColor);
     $('wipe').classList.toggle('hidden', !dishColor);
     $('wipe').classList.toggle('flex', !!dishColor);
     $('chips').innerHTML = [...dish.entries()]
@@ -490,6 +776,7 @@ const brushes = [
       )
       .join('');
     renderPans();
+    renderStation(painter.state);
   }
 
   function addDab(name: string, hex: string, n = 1) {
@@ -529,9 +816,9 @@ const brushes = [
       toast('Tap a paint above to add some to the dish.');
       return;
     }
-    if (painter.brush === 'blend') painter.setBrush('round');
     loadBrush();
   });
+  $('swap').addEventListener('click', loadBrush);
 
   document.querySelectorAll<HTMLButtonElement>('.set-btn').forEach((b) =>
     b.addEventListener('click', () => {
