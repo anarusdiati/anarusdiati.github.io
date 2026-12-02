@@ -12,14 +12,14 @@ interface BrushSpec {
   flat: boolean; // flat brushes leave a wide, thin mark
   hardness: number; // 0..1, how much of the stamp is solid before it fades out
   flow: number; // paint laid down per stamp
-  reach: number; // how far one dip lasts, in canvas pixels
+  reach: number; // how far one continuous stroke goes before it starts to look dry, in canvas pixels
   spacing: number; // distance between stamps, as a fraction of the size
 }
 
 const BRUSHES: Record<BrushId, BrushSpec> = {
-  fine: { size: 7, flat: false, hardness: 0.55, flow: 0.55, reach: 5200, spacing: 0.18 },
-  round: { size: 24, flat: false, hardness: 0.5, flow: 0.32, reach: 3400, spacing: 0.1 },
-  wide: { size: 58, flat: true, hardness: 0.6, flow: 0.28, reach: 2400, spacing: 0.06 },
+  fine: { size: 7, flat: false, hardness: 0.55, flow: 0.55, reach: 9000, spacing: 0.18 },
+  round: { size: 24, flat: false, hardness: 0.5, flow: 0.32, reach: 6000, spacing: 0.1 },
+  wide: { size: 58, flat: true, hardness: 0.6, flow: 0.28, reach: 4200, spacing: 0.06 },
   blend: { size: 46, flat: false, hardness: 0.15, flow: 0.22, reach: Infinity, spacing: 0.08 },
   eraser: { size: 40, flat: false, hardness: 0.5, flow: 0.45, reach: Infinity, spacing: 0.1 },
 };
@@ -30,8 +30,7 @@ const PAPER = '#FFFDF8';
 
 export interface PainterState {
   brush: BrushId;
-  color: string | null; // color on the brush, null when clean
-  load: number; // 0..1, how much paint is left on the brush
+  color: string | null; // color loaded on the brush, null when clean
   canUndo: boolean;
   canRedo: boolean;
   isEmpty: boolean;
@@ -47,6 +46,7 @@ export class Painter {
 
   brush: BrushId = 'round';
   private brushColor: RGB | null = null;
+  private dipColor: RGB | null = null; // the clean color from the dish; every new stroke starts with it
   private load = 0;
   private blendCarry: { rgb: RGB; a: number } | null = null;
 
@@ -81,8 +81,7 @@ export class Painter {
   get state(): PainterState {
     return {
       brush: this.brush,
-      color: this.brushColor ? '#' + this.brushColor.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('') : null,
-      load: this.load,
+      color: this.dipColor ? '#' + this.dipColor.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('') : null,
       canUndo: this.undoStack.length > 0,
       canRedo: this.redoStack.length > 0,
       isEmpty: this.empty,
@@ -117,13 +116,15 @@ export class Painter {
 
   /** Loads the brush with paint from the mixing dish. */
   dip(hex: string) {
-    this.brushColor = hexToRgb(hex);
+    this.dipColor = hexToRgb(hex);
+    this.brushColor = this.dipColor;
     this.load = 1;
     this.emit();
   }
 
   /** Rinses the brush in water. */
   clean() {
+    this.dipColor = null;
     this.brushColor = null;
     this.load = 0;
     this.emit();
@@ -205,9 +206,14 @@ export class Painter {
       const pt = this.toCanvas(e);
       const spec = BRUSHES[this.brush];
       const usesPaint = this.brush === 'fine' || this.brush === 'round' || this.brush === 'wide';
-      if (usesPaint && (!this.brushColor || this.load <= 0.02)) {
+      if (usesPaint && !this.dipColor) {
         this.onNeedPaint();
         return;
+      }
+      // Paint never runs out: each new stroke starts with a full brush of the dish color.
+      if (usesPaint) {
+        this.brushColor = this.dipColor;
+        this.load = 1;
       }
       el.setPointerCapture(e.pointerId);
       this.pushHistory();
@@ -318,7 +324,9 @@ export class Painter {
       if (s.a > 0.05 && this.brushColor) this.brushColor = mixRgb(this.brushColor, s.rgb, PICKUP * s.a);
       ctx.globalCompositeOperation = 'source-over';
       rgb = this.brushColor!;
-      alpha = spec.flow * (0.2 + 0.8 * Math.sqrt(this.load));
+      // Full paint for most of the stroke. Only a very long stroke thins out at the end, like a dry brush.
+      const dry = this.load > 0.35 ? 1 : 0.15 + 0.85 * (this.load / 0.35);
+      alpha = spec.flow * dry;
       this.empty = false;
     }
 
@@ -386,36 +394,67 @@ function drawOverlay(ctx: CanvasRenderingContext2D, w: number, h: number) {
   drawSignature(ctx, w, h);
 }
 
+// Sorbet logo (24 x 24 units): a cup with three pastel scoops.
+const LOGO: [string, string, number?][] = [
+  ['M6 13h12l-1.6 7.2a1.5 1.5 0 01-1.5 1.2H9.1a1.5 1.5 0 01-1.5-1.2z', '#C3A8E0'],
+  ['M5.3 10.6a4 4 0 108 0a4 4 0 10-8 0z', '#EEA9C3'],
+  ['M10.8 10.3a4 4 0 108 0a4 4 0 10-8 0z', '#9ED8C0'],
+  ['M8.4 6.4a3.6 3.6 0 107.2 0a3.6 3.6 0 10-7.2 0z', '#F8E08E'],
+  ['M10 5.4a1 1 0 102 0a1 1 0 10-2 0z', '#FFFFFF', 0.6],
+];
+
+/** Small signature centered at the bottom: logo, "Sorbet", and "by AИANA" underneath. */
 function drawSignature(ctx: CanvasRenderingContext2D, w: number, h: number) {
-  const unit = Math.min(w, h) / 1080;
-  const size = 15 * unit;
-  const cy = h - 30 * unit;
-  const parts: [string, string, string][] = [
-    ['©  Color Lab by  ', `500 ${size}px Inter, ui-sans-serif, system-ui, sans-serif`, 'rgba(40,44,60,0.5)'],
-    ['AИANA', `800 ${size}px Arial, Helvetica, sans-serif`, 'rgba(40,44,60,0.62)'],
-  ];
+  const u = Math.min(w, h) / 1080;
+  const logo = 30 * u;
+  const gap = 7 * u;
+  const nameFont = `italic 500 ${22 * u}px Lora, Georgia, serif`;
+  const byFont = `500 ${9.5 * u}px Inter, ui-sans-serif, system-ui, sans-serif`;
+  const brandFont = `800 ${9.5 * u}px Arial, Helvetica, sans-serif`;
+  const spaced = (px: number) => {
+    if ('letterSpacing' in ctx) (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = `${px}px`;
+  };
+
   ctx.save();
-  ctx.textBaseline = 'middle';
-  if ('letterSpacing' in ctx) (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = `${1.5 * unit}px`;
-  const widths = parts.map(([t, f]) => {
-    ctx.font = f;
-    return ctx.measureText(t).width;
-  });
-  const total = widths[0] + widths[1];
-  let x = (w - total) / 2;
-  ctx.strokeStyle = 'rgba(40,44,60,0.28)';
-  ctx.lineWidth = 1.2 * unit;
-  ctx.beginPath();
-  ctx.moveTo(x - 40 * unit, cy);
-  ctx.lineTo(x - 14 * unit, cy);
-  ctx.moveTo(x + total + 14 * unit, cy);
-  ctx.lineTo(x + total + 40 * unit, cy);
-  ctx.stroke();
-  parts.forEach(([t, f, c], i) => {
-    ctx.font = f;
-    ctx.fillStyle = c;
-    ctx.fillText(t, x, cy);
-    x += widths[i];
-  });
+  ctx.textBaseline = 'alphabetic';
+  ctx.font = nameFont;
+  spaced(0);
+  const nameW = ctx.measureText('Sorbet').width;
+  ctx.font = byFont;
+  spaced(0.8 * u);
+  const byW = ctx.measureText('by ').width;
+  ctx.font = brandFont;
+  const brandW = ctx.measureText('AИANA').width;
+  const textW = Math.max(nameW, byW + brandW);
+
+  const x0 = (w - (logo + gap + textW)) / 2;
+  const bottom = h - 24 * u;
+  const top = bottom - logo;
+
+  // logo
+  ctx.save();
+  ctx.translate(x0, top);
+  ctx.scale(logo / 24, logo / 24);
+  ctx.globalAlpha = 0.85;
+  for (const [d, fill, a] of LOGO) {
+    ctx.globalAlpha = 0.85 * (a ?? 1);
+    ctx.fillStyle = fill;
+    ctx.fill(new Path2D(d));
+  }
+  ctx.restore();
+
+  // "Sorbet" with "by AИANA" underneath
+  const tx = x0 + logo + gap;
+  ctx.font = nameFont;
+  spaced(0);
+  ctx.fillStyle = 'rgba(40,44,60,0.72)';
+  ctx.fillText('Sorbet', tx, top + 19 * u);
+  ctx.font = byFont;
+  spaced(0.8 * u);
+  ctx.fillStyle = 'rgba(40,44,60,0.48)';
+  ctx.fillText('by ', tx + 1 * u, top + 31 * u);
+  ctx.font = brandFont;
+  ctx.fillStyle = 'rgba(40,44,60,0.55)';
+  ctx.fillText('AИANA', tx + 1 * u + byW, top + 31 * u);
   ctx.restore();
 }

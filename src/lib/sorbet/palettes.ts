@@ -1,4 +1,4 @@
-// Paint sets and recipes for Color Lab.
+// Paint sets and recipes for Sorbet.
 // Every set keeps White, because in real paint you make soft colors by adding white.
 
 export interface Paint {
