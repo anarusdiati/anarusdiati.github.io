@@ -1,6 +1,6 @@
 // The painting surface: paper, wet paint, brushes, undo/redo and export.
 // Three stacked canvases, all at export resolution:
-//   paper   : off-white paper with grain
+//   paper   : off-white paper, or the user's photo
 //   paint   : what the user paints (transparent where empty)
 //   overlay : faint paper grain on top of the paint, plus the small signature
 import { hexToRgb, mixRgb, type RGB } from './mixer';
@@ -41,10 +41,13 @@ export class Painter {
   readonly paint: HTMLCanvasElement;
   readonly overlay: HTMLCanvasElement;
   private pctx: CanvasRenderingContext2D;
+  private bctx: CanvasRenderingContext2D; // paper layer, read when smudging a photo
+  private hasPhoto = false;
   width = 1080;
   height = 1080;
 
   brush: BrushId = 'round';
+  sizeMul = 1; // the size slider: 1 is each brush's normal size
   private brushColor: RGB | null = null;
   private dipColor: RGB | null = null; // the clean color from the dish; every new stroke starts with it
   private load = 0;
@@ -75,6 +78,7 @@ export class Painter {
     this.paint = make('cl-paint');
     this.overlay = make('cl-overlay');
     this.pctx = this.paint.getContext('2d', { willReadFrequently: true })!;
+    this.bctx = this.paper.getContext('2d', { willReadFrequently: true })!;
     this.bindPointer();
   }
 
@@ -92,8 +96,8 @@ export class Painter {
     this.onChange(this.state);
   }
 
-  /** Starts a fresh sheet of paper at the given size. */
-  newPaper(width: number, height: number) {
+  /** Starts a fresh sheet at the given size. With a photo, the photo becomes the paper. */
+  newPaper(width: number, height: number, photo?: CanvasImageSource) {
     this.width = width;
     this.height = height;
     for (const c of [this.paper, this.paint, this.overlay]) {
@@ -101,8 +105,11 @@ export class Painter {
       c.height = height;
     }
     this.sheet.style.aspectRatio = `${width} / ${height}`;
-    drawPaper(this.paper.getContext('2d')!, width, height);
-    drawOverlay(this.overlay.getContext('2d')!, width, height);
+    this.hasPhoto = !!photo;
+    drawPaper(this.bctx, width, height);
+    if (photo) this.bctx.drawImage(photo, 0, 0, width, height);
+    // Paper grain would add noise to a photo, so photos only get the signature.
+    drawOverlay(this.overlay.getContext('2d')!, width, height, !photo);
     this.undoStack = [];
     this.redoStack = [];
     this.empty = true;
@@ -112,6 +119,16 @@ export class Painter {
   setBrush(id: BrushId) {
     this.brush = id;
     this.emit();
+  }
+
+  setSizeMul(mul: number) {
+    this.sizeMul = mul;
+    this.emit();
+  }
+
+  /** Diameter of the current brush in canvas pixels, at normal pressure. */
+  brushDiameter() {
+    return BRUSHES[this.brush].size * this.sizeScale() * this.sizeMul;
   }
 
   /** Loads the brush with paint from the mixing dish. */
@@ -230,7 +247,7 @@ export class Painter {
 
     el.addEventListener('pointermove', (e) => {
       const first = this.toCanvas(e);
-      this.onCursor({ x: first.cssX, y: first.cssY, size: BRUSHES[this.brush].size * this.sizeScale() * first.scale });
+      this.onCursor({ x: first.cssX, y: first.cssY, size: this.brushDiameter() * first.scale });
       if (!this.drawing || !this.last) return;
       const events = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [e];
       const spec = BRUSHES[this.brush];
@@ -263,7 +280,7 @@ export class Painter {
     const dx = pt.x - last.x;
     const dy = pt.y - last.y;
     const dist = Math.hypot(dx, dy);
-    const step = Math.max(1, spec.size * this.sizeScale() * spec.spacing);
+    const step = Math.max(1, spec.size * this.sizeScale() * this.sizeMul * spec.spacing);
     const angle = Math.atan2(dy, dx);
     let d = step - this.leftover;
     while (d <= dist) {
@@ -281,6 +298,19 @@ export class Painter {
     const px = Math.max(0, Math.min(this.width - 3, Math.round(x) - 1));
     const py = Math.max(0, Math.min(this.height - 3, Math.round(y) - 1));
     const d = this.pctx.getImageData(px, py, 3, 3).data;
+    if (this.hasPhoto) {
+      // On a photo, the brush sees the paint and the photo under it together.
+      // Smudges are painted on the paint layer, so the eraser can always bring the photo back.
+      const base = this.bctx.getImageData(px, py, 3, 3).data;
+      let r = 0, g = 0, b = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        const t = d[i + 3] / 255;
+        r += d[i] * t + base[i] * (1 - t);
+        g += d[i + 1] * t + base[i + 1] * (1 - t);
+        b += d[i + 2] * t + base[i + 2] * (1 - t);
+      }
+      return { rgb: [r / 9, g / 9, b / 9], a: 1 };
+    }
     let r = 0, g = 0, b = 0, a = 0;
     for (let i = 0; i < d.length; i += 4) {
       const w = d[i + 3];
@@ -295,7 +325,7 @@ export class Painter {
 
   private stamp(x: number, y: number, pressure: number, angle: number, spec: BrushSpec) {
     const ctx = this.pctx;
-    const size = spec.size * this.sizeScale() * (0.45 + pressure * 0.9);
+    const size = spec.size * this.sizeScale() * this.sizeMul * (0.45 + pressure * 0.9);
     const radius = size / 2;
     let rgb: RGB;
     let alpha: number;
@@ -371,7 +401,11 @@ function drawPaper(ctx: CanvasRenderingContext2D, w: number, h: number) {
 }
 
 /** Grain that sits on top of the paint so the paper texture shows through, plus the signature. */
-function drawOverlay(ctx: CanvasRenderingContext2D, w: number, h: number) {
+function drawOverlay(ctx: CanvasRenderingContext2D, w: number, h: number, grain = true) {
+  if (!grain) {
+    drawSignature(ctx, w, h);
+    return;
+  }
   const img = ctx.createImageData(w, h);
   const d = img.data;
   let seed = 1234567;
