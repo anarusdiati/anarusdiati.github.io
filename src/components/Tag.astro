@@ -2,15 +2,19 @@
 interface Props {
   label: string;
   active?: boolean;
+  /** When set, the tag becomes a link (don't use inside another link, e.g. cards). */
+  href?: string;
 }
-const { label, active = false } = Astro.props;
+const { label, active = false, href } = Astro.props;
+const Element = href ? 'a' : 'span';
 ---
-<span
+<Element
+  href={href}
   class={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
     active
       ? 'bg-primary-600 text-white'
       : 'bg-primary-50 text-primary-700 dark:bg-primary-500/15 dark:text-primary-300'
-  }`}
+  } ${href ? 'hover:bg-primary-100 dark:hover:bg-primary-500/30' : ''}`}
 >
   {label}
-</span>
+</Element>
