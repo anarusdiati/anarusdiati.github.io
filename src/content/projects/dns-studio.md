@@ -15,13 +15,13 @@ featured: false
 
 I have loved drawing and painting since I was a child. What I did not expect was for a team project to bring that part of me back.
 
-This project started as a team challenge at the Apple Developer Institute for AI and machine learning, where teams were formed around shared interests. Three of us turned out to have the same one: art. Daffa, Savio, and I wanted to explore it together, and somewhere along the way the old spark returned. I am really happy about that, and very grateful to them for it.
+This project started as a team challenge at the Apple Developer Institute for AIML, where teams were formed around shared interests. Three of us turned out to have the same one: art. Daffa, Savio, and I wanted to explore it together, and somewhere along the way the old spark returned. I am really happy about that, and very grateful to them for it.
 
-The result is **DNS Studio**, an app that runs on iPad. If the name makes you think of internet servers, sorry: it is simply **D**affa, **N**ana, and **S**avio. The app has three connected parts:
+The result is **DNS Studio**, an app that runs on iPad. If the name makes you think of internet servers, sorry: it is simply **D**affa, **N**ana, and **S**avio, heheh. The app has three connected parts:
 
-- **Analyze**, my part: look at a painting and estimate which emotions it evokes, plus its art style.
-- **Create**: turn your own picture into a painted style with style transfer.
-- **Learn**: follow a painting tutorial that breaks an image into layers.
+- **Analyze** (my part): look at a painting and estimate which emotions it evokes, plus its art style.
+- **Create** (Daffa): turn your own picture into a painted style with style transfer.
+- **Learn** (Savio): follow a painting tutorial that breaks an image into layers.
 
 <figure class="my-8">
   <img src="/projects/dns-studio/app-journey-light.png" alt="Three parts of the DNS Studio iPad app: analyze a painting, restyle an image, and learn to paint it in layers" loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
@@ -41,29 +41,42 @@ To teach a model about this, I needed two things: people's reactions to painting
 
 [ArtEmis](https://www.artemisdataset.org/) is a research dataset that asked people which emotion an artwork made them feel and why [1]. The version I worked with has 454,684 annotations on 80,031 artworks. Each row names the painting, its art style, the chosen emotion, and the reason in the person's own words.
 
+Before I show you what is inside, try it yourself. Take a moment with this painting by Claude Monet.
+
+<figure class="my-8">
+  <img src="/projects/dns-studio/monet-impression-sunrise.jpg" alt="Claude Monet's Impression, Sunrise: a hazy blue harbor at dawn, with small dark rowboats in the foreground and an orange-red sun reflected on the water." loading="lazy" class="w-full rounded-xl border border-gray-100 dark:border-gray-800" />
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">Claude Monet, <em>Impression, Sunrise</em>, 1872. Public domain, image from WikiArt [12].</figcaption>
+</figure>
+
+**What emotion do you feel when you look at it?** Maybe it is calm. Maybe it is a little lonely. Whatever your answer is, the person next to you may see something else in the same painting, and neither of you is wrong.
+
+ArtEmis asked people the same kind of question, and gave them nine options: amusement, awe, contentment, excitement, anger, disgust, fear, sadness, and "something else". Here is what some of them said about this exact painting:
+
 <figure class="my-8">
   <img src="/projects/dns-studio/artemis-sample-light.png" alt="Five ArtEmis rows for Monet's Impression, Sunrise, each with an emotion and a written reason" loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/dns-studio/artemis-sample-dark.png" alt="Five ArtEmis rows for Monet's Impression, Sunrise, each with an emotion and a written reason" loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
   <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">A small excerpt from ArtEmis [1]. Five people looked at the same Monet and gave five different emotions.</figcaption>
 </figure>
 
-There are nine options: amusement, awe, contentment, excitement, anger, disgust, fear, sadness, and "something else". Most works have five or six votes. I trained on the emotion votes and the style labels. The written reasons were not used for training, but they are a joy to read.
+Did anyone pick the same emotion as you? Most works in the dataset have five or six votes like these. I trained on the emotion votes and the style labels. The written reasons were not used for training, but they are a joy to read.
+
+> **A note on perspective.** These votes are not a universal truth about art. The annotators were recruited online through Amazon Mechanical Turk, and they explained their feelings in English. The paper does not report where they come from [1], but they most likely do not represent how people in Indonesia, for example, would respond. Where we grow up shapes how we see art: our culture, our memories, even what a sunrise over a harbor means to us. A later project, ArtELingo, collected new annotations in Arabic and Chinese for this very reason [5]. So if your answer is different from the dataset, or from my model, that does not make it wrong. It simply comes from a different background.
 
 ### WikiArt: the paintings and their styles
 
-The images come from [WikiArt](https://www.wikiart.org/), an online encyclopedia of visual art with around 250,000 artworks by 3,000 artists [11]. ArtEmis was built on a part of that collection, so every annotated work has a matching image and an **art style** label.
+The images come from [WikiArt](https://www.wikiart.org/), an online encyclopedia of visual art with around 250,000 artworks by 3,000 artists [12]. ArtEmis was built on a part of that collection, so every annotated work has a matching image and an **art style** label.
 
 An art style is a shared way of painting. Impressionism chases light with loose brushstrokes. Ukiyo-e, the Japanese woodblock tradition, uses clear outlines and flat color. Baroque loves drama between light and shadow. My training data covers 27 of these styles, and it is uneven too: Impressionism has 12,867 works, while Action Painting has 98.
 
 <figure class="my-8">
   <img src="/projects/dns-studio/wikiart-sample-light.jpg" alt="Eight WikiArt paintings with their style labels: Ukiyo-e by Hokusai, Baroque by Vermeer, Romanticism by Friedrich, Impressionism by Monet, Pointillism by Seurat, Post-Impressionism by Van Gogh, Art Nouveau by Klimt, Cubism by Juan Gris" loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/dns-studio/wikiart-sample-dark.jpg" alt="Eight WikiArt paintings with their style labels: Ukiyo-e by Hokusai, Baroque by Vermeer, Romanticism by Friedrich, Impressionism by Monet, Pointillism by Seurat, Post-Impressionism by Van Gogh, Art Nouveau by Klimt, Cubism by Juan Gris" loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">Eight paintings from my training data, grouped by their WikiArt style label [11]. All eight artworks are in the public domain.</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">Eight paintings from my training data, grouped by their WikiArt style label [12]. All eight artworks are in the public domain.</figcaption>
 </figure>
 
 ### One painting, 50 votes
 
-Some works have many more votes. Monet's *Impression, Sunrise* has 50, and they land on seven different emotions.
+Some works have many more votes. The Monet you just looked at has 50, and they land on seven different emotions.
 
 <figure class="my-8">
   <img src="/projects/dns-studio/votes-light.jpg" alt="Monet's Impression, Sunrise and its 50 ArtEmis votes: contentment 21, awe 15, excitement 5, fear 3, sadness 3, something else 2, amusement 1, anger and disgust 0" loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
@@ -123,16 +136,16 @@ A model on a server can be as heavy as the budget allows. A model inside an app 
 <figure class="my-8">
   <img src="/projects/dns-studio/model-tradeoff-light.png" alt="ResNet-50, EfficientNet-B0 and EfficientNetV2-S. ImageNet accuracy 76.0, 77.1, 83.9 percent. Weights at 16-bit 51, 11, 43 MB. iPhone 12 latency 2.7 ms, 1.7 ms, not reported" loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/dns-studio/model-tradeoff-dark.png" alt="ResNet-50, EfficientNet-B0 and EfficientNetV2-S. ImageNet accuracy 76.0, 77.1, 83.9 percent. Weights at 16-bit 51, 11, 43 MB. iPhone 12 latency 2.7 ms, 1.7 ms, not reported" loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">ResNet-50 and the two EfficientNets I trained. Accuracy and parameter counts from [7], [8], latency from Apple researchers [9]. File sizes are my estimate from the parameter counts.</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">ResNet-50 and the two EfficientNets I trained. Accuracy and parameter counts from [8], [9], latency from Apple researchers [10]. File sizes are my estimate from the parameter counts.</figcaption>
 </figure>
 
-**EfficientNet-B0** does very well on this list. On ImageNet, a standard benchmark of everyday photos, it reaches 77.1% with 5.3 million parameters, while ResNet-50 is listed at 76.0% with 26 million [7]. A smaller file does not always mean a faster model, though. Apple researchers found only a weak link between parameter count and speed on a phone [9]. Their own test covers both networks on an iPhone 12: about 1.7 milliseconds for EfficientNet-B0 and 2.7 for ResNet-50.
+**EfficientNet-B0** does very well on this list. On ImageNet, a standard benchmark of everyday photos, it reaches 77.1% with 5.3 million parameters, while ResNet-50 is listed at 76.0% with 26 million [8]. A smaller file does not always mean a faster model, though. Apple researchers found only a weak link between parameter count and speed on a phone [10]. Their own test covers both networks on an iPhone 12: about 1.7 milliseconds for EfficientNet-B0 and 2.7 for ResNet-50.
 
-**The same pattern shows up on paintings.** A 2021 study compared seven networks on art classification, including WikiArt styles, which is very close to my task. With pretrained weights, EfficientNet-B3 reached 69.2%, ahead of ResNet at 65.8%, while using less than half the parameters [12]. EfficientNet was not the overall winner on styles. A heavier network, ResNeSt, scored slightly higher at 70.0%. Still, EfficientNet came close to the top with less than half of that network's size.
+**The same pattern shows up on paintings.** A 2021 study compared seven networks on art classification, including WikiArt styles, which is very close to my task. With pretrained weights, EfficientNet-B3 reached 69.2%, ahead of ResNet at 65.8%, while using less than half the parameters [13]. EfficientNet was not the overall winner on styles. A heavier network, ResNeSt, scored slightly higher at 70.0%. Still, EfficientNet came close to the top with less than half of that network's size.
 
-**EfficientNetV2-S** is a different trade. It is not much smaller than ResNet-50. What it offers is more accuracy for a similar size, 83.9% on ImageNet, and its early layers are designed to train faster on modern hardware [8]. After V1, I had room to spend some megabytes on better features, and the final app model is still only about 42 MB.
+**EfficientNetV2-S** is a different trade. It is not much smaller than ResNet-50. What it offers is more accuracy for a similar size, 83.9% on ImageNet, and its early layers are designed to train faster on modern hardware [9]. After V1, I had room to spend some megabytes on better features, and the final app model is still only about 42 MB.
 
-There is a fair point on the other side. ResNet is far from outdated. With a modern training recipe, ResNet-50 reaches 80.4% on ImageNet [10]. And since I did not run a full side-by-side test on ArtEmis, I cannot claim that EfficientNet is the best network for this task.
+There is a fair point on the other side. ResNet is far from outdated. With a modern training recipe, ResNet-50 reaches 80.4% on ImageNet [11]. And since I did not run a full side-by-side test on ArtEmis, I cannot claim that EfficientNet is the best network for this task.
 
 What I can say is that I did not choose it for being the newest or the biggest. I chose it because the trade-off fit the project: accurate enough, light enough, and practical to train and ship. For an app, I think that matters more than the top line of a leaderboard.
 
@@ -148,14 +161,14 @@ Each of these answered a specific problem:
 | People disagree about emotions | KL divergence loss [4] | It compares two distributions, so the model learns from all the votes, not only the winner. |
 | Rare emotions get ignored | Weighted random sampler | It balances what the model sees without inventing new paintings or votes. |
 | Emotion alone is a vague signal | Multi-task learning with art style [2] | Style is a clearer target, and it pushes the network to notice brushwork and palette. |
-| A model is hard to inspect | Grad-CAM [6] | It shows which areas influenced an answer, with no retraining. |
+| A model is hard to inspect | Grad-CAM [7] | It shows which areas influenced an answer, with no retraining. |
 | The app must work offline | Core ML | It runs the model directly on the iPad. |
 
 </div>
 
 ### V1: learning to see
 
-V1 used **EfficientNet-B0** [7], a compact network with about 4.7 million parameters in my setup, reading images at 224 x 224 pixels. It stopped improving after six epochs.
+V1 used **EfficientNet-B0** [8], a compact network with about 4.7 million parameters in my setup, reading images at 224 x 224 pixels. It stopped improving after six epochs.
 
 <figure class="my-8">
   <img src="/projects/dns-studio/model-v1-light.jpg" alt="V1 flow: 224 pixel image, EfficientNet-B0, emotion head. V1 answered contentment for 53.4 percent of test paintings and never anger" loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
@@ -171,11 +184,11 @@ This is why I also tracked **macro recall**. Recall asks: of all the paintings p
 
 ### V2: a bigger network and fairer training
 
-V2 moved to **EfficientNetV2-S** [8], with about 20.9 million parameters, and added the weighted sampler. Training went in two stages, first at 224 pixels and then at 300, so the model could pick up finer detail.
+V2 moved to **EfficientNetV2-S** [9], with about 20.9 million parameters, and added the weighted sampler. Training went in two stages, first at 224 pixels and then at 300, so the model could pick up finer detail.
 
 Accuracy dropped to **45.5%**, but macro recall rose to **32.7%**. The model had stopped hiding behind contentment.
 
-I also added **Grad-CAM** [6], which draws a heatmap of the areas that influenced a prediction the most. It is a way to ask the model, "What are you looking at?"
+I also added **Grad-CAM** [7], which draws a heatmap of the areas that influenced a prediction the most. It is a way to ask the model, "What are you looking at?"
 
 <figure class="my-8">
   <img src="/projects/dns-studio/model-v2-light.jpg" alt="V2: weighted sampling, then training at 224 pixels, then at 300 pixels. Below, a Grad-CAM heatmap for awe on Monet's Impression, Sunrise" loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
@@ -194,7 +207,7 @@ V3 started from an intuition any art lover would recognize. How a painting feels
 This is **multi-task learning** [2]: related tasks share one network and can help each other learn. V3 keeps the EfficientNetV2-S backbone and gives it two heads:
 
 - an **emotion head** with nine outputs, trained on the distribution of annotator votes, because one painting can evoke several emotions
-- a **style head** with 27 outputs, trained on WikiArt style labels such as Impressionism, Baroque, and Ukiyo-e. WikiArt is also a common benchmark for style classification [5].
+- a **style head** with 27 outputs, trained on WikiArt style labels such as Impressionism, Baroque, and Ukiyo-e. WikiArt is also a common benchmark for style classification [6].
 
 <figure class="my-8">
   <img src="/projects/dns-studio/architecture-light.png" alt="V3 architecture: a 300 by 300 painting goes through an EfficientNetV2-S backbone to a 1,280 number embedding, which feeds an emotion head with 9 outputs and a style head with 27 outputs" loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
@@ -289,7 +302,7 @@ I find these mistakes reassuring. Styles in art history overlap and borrow from 
 
 ## What the ArtEmis researchers did, and what I did differently
 
-I was not the first to predict emotions from paintings, and I do not want to suggest that. The ArtEmis team did it in the same paper that introduced the dataset [1]. So what is different here?
+I was not the first to predict emotions from paintings. The ArtEmis team did it in the same paper that introduced the dataset [1], and their work inspired mine. Most of the time, I can feel something when I look at a painting, and I am sure that the same artwork can stir a different emotion in each of us. ArtEmis turned that belief into data I could work with. So what is different here?
 
 Their main goal was **language**. They collected the annotations, then trained "neural speakers", models that look at an artwork and write an emotional explanation the way a person might. Predicting emotion from an image was a supporting step. For that, they fine-tuned a ResNet-32 with a KL divergence loss. My use of soft labels follows the same idea.
 
@@ -370,7 +383,11 @@ I like that order. You feel something, you make something, and then you learn ho
 
 If I continue this, I would start with more examples of the rare emotions, a single fixed split shared by every version from day one, and a proper side-by-side test against ResNet and newer networks.
 
-I learned a lot about machine learning from this project. What stays with me most, though, is that the spark came back. A model can estimate that a painting feels like awe. It cannot tell you what it is like to want to paint again. For that, I have Daffa and Savio to thank.
+I also have a confession. At first, I did not like working with image data. Computer vision was never really my thing.
+
+This project changed that. Once the images were paintings, something I have loved since I was a child, I wanted to know why the model got confused, what it was looking at, and how to make it better. The same topics I used to avoid became easier to understand, and even fun.
+
+So this is the lesson I will keep the longest: learning through something you already love can turn a subject you dislike into one you enjoy. If there is a topic you keep avoiding, try bringing it closer to your hobby. It worked for me.
 
 ## References
 
@@ -378,11 +395,12 @@ I learned a lot about machine learning from this project. What stays with me mos
 2. Caruana, R. (1997). Multitask learning. *Machine Learning, 28*, 41-75.
 3. He, K., Zhang, X., Ren, S., & Sun, J. (2016). Deep residual learning for image recognition. In *Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)* (pp. 770-778). [arXiv:1512.03385](https://arxiv.org/abs/1512.03385)
 4. Kullback, S., & Leibler, R. A. (1951). On information and sufficiency. *The Annals of Mathematical Statistics, 22*(1), 79-86.
-5. Saleh, B., & Elgammal, A. (2016). Large-scale classification of fine-art paintings: Learning the right metric on the right feature. *International Journal for Digital Art History*, (2). [arXiv:1505.00855](https://arxiv.org/abs/1505.00855)
-6. Selvaraju, R. R., Cogswell, M., Das, A., Vedantam, R., Parikh, D., & Batra, D. (2017). Grad-CAM: Visual explanations from deep networks via gradient-based localization. In *Proceedings of the IEEE International Conference on Computer Vision (ICCV)* (pp. 618-626). [arXiv:1610.02391](https://arxiv.org/abs/1610.02391)
-7. Tan, M., & Le, Q. V. (2019). EfficientNet: Rethinking model scaling for convolutional neural networks. In *Proceedings of the 36th International Conference on Machine Learning* (PMLR 97, pp. 6105-6114). [PMLR](https://proceedings.mlr.press/v97/tan19a.html)
-8. Tan, M., & Le, Q. V. (2021). EfficientNetV2: Smaller models and faster training. In *Proceedings of the 38th International Conference on Machine Learning* (PMLR 139, pp. 10096-10106). [PMLR](https://proceedings.mlr.press/v139/tan21a.html)
-9. Vasu, P. K. A., Gabriel, J., Zhu, J., Tuzel, O., & Ranjan, A. (2023). MobileOne: An improved one millisecond mobile backbone. In *Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)* (pp. 7907-7917). [arXiv:2206.04040](https://arxiv.org/abs/2206.04040)
-10. Wightman, R., Touvron, H., & Jégou, H. (2021). *ResNet strikes back: An improved training procedure in timm*. [arXiv:2110.00476](https://arxiv.org/abs/2110.00476)
-11. WikiArt. (n.d.). *WikiArt: Visual art encyclopedia*. [wikiart.org](https://www.wikiart.org/en/about)
-12. Zhao, W., Zhou, D., Qiu, X., & Jiang, W. (2021). Compare the performance of the models in art classification. *PLoS ONE, 16*(3), e0248414. [doi:10.1371/journal.pone.0248414](https://doi.org/10.1371/journal.pone.0248414)
+5. Mohamed, Y., Abdelfattah, M., Alhuwaider, S., Li, F., Zhang, X., Church, K., & Elhoseiny, M. (2022). ArtELingo: A million emotion annotations of WikiArt with emphasis on diversity over language and culture. In *Proceedings of the 2022 Conference on Empirical Methods in Natural Language Processing (EMNLP)* (pp. 8770-8785). [arXiv:2211.10780](https://arxiv.org/abs/2211.10780)
+6. Saleh, B., & Elgammal, A. (2016). Large-scale classification of fine-art paintings: Learning the right metric on the right feature. *International Journal for Digital Art History*, (2). [arXiv:1505.00855](https://arxiv.org/abs/1505.00855)
+7. Selvaraju, R. R., Cogswell, M., Das, A., Vedantam, R., Parikh, D., & Batra, D. (2017). Grad-CAM: Visual explanations from deep networks via gradient-based localization. In *Proceedings of the IEEE International Conference on Computer Vision (ICCV)* (pp. 618-626). [arXiv:1610.02391](https://arxiv.org/abs/1610.02391)
+8. Tan, M., & Le, Q. V. (2019). EfficientNet: Rethinking model scaling for convolutional neural networks. In *Proceedings of the 36th International Conference on Machine Learning* (PMLR 97, pp. 6105-6114). [PMLR](https://proceedings.mlr.press/v97/tan19a.html)
+9. Tan, M., & Le, Q. V. (2021). EfficientNetV2: Smaller models and faster training. In *Proceedings of the 38th International Conference on Machine Learning* (PMLR 139, pp. 10096-10106). [PMLR](https://proceedings.mlr.press/v139/tan21a.html)
+10. Vasu, P. K. A., Gabriel, J., Zhu, J., Tuzel, O., & Ranjan, A. (2023). MobileOne: An improved one millisecond mobile backbone. In *Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)* (pp. 7907-7917). [arXiv:2206.04040](https://arxiv.org/abs/2206.04040)
+11. Wightman, R., Touvron, H., & Jégou, H. (2021). *ResNet strikes back: An improved training procedure in timm*. [arXiv:2110.00476](https://arxiv.org/abs/2110.00476)
+12. WikiArt. (n.d.). *WikiArt: Visual art encyclopedia*. [wikiart.org](https://www.wikiart.org/en/about)
+13. Zhao, W., Zhou, D., Qiu, X., & Jiang, W. (2021). Compare the performance of the models in art classification. *PLoS ONE, 16*(3), e0248414. [doi:10.1371/journal.pone.0248414](https://doi.org/10.1371/journal.pone.0248414)
