@@ -11,7 +11,7 @@ featured: true
 
 ## Overview
 
-This project came out of our time at the [Apple Developer Institute](/blog/apple-developer-institute), where the
+This project came out of our time at the Apple Developer Institute, where the
 three of us worked as a team with one of the institute's clients on a system that checks whether people in a warehouse
 wear their safety helmet and vest, using the CCTV cameras that were already installed. Our exploration kept pulling us
 toward one question: once a model finds a person in one frame, how do you know it is the same person in the next
