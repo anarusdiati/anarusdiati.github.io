@@ -17,7 +17,7 @@ featured: true
 
 Have you ever felt anxious in a crowded place, even when nothing was actually wrong? Cold hands, a heartbeat that feels a little too loud, and a quiet certainty that something is about to go badly.
 
-Almost everyone has been there. Usually the feeling passes. But when it keeps showing up, gets in the way of work, sleep, or friendships, and stays for months, it can become something clinical, such as an anxiety disorder [7]. That is the point where talking to a professional really matters.
+Almost everyone has been there. Usually the feeling passes. But when it keeps showing up, gets in the way of work, sleep, or friendships, and stays for months, it can become something clinical, such as an anxiety disorder [1]. That is the point where talking to a professional really matters.
 
 What struck me is how easy it is to miss the early signs. We rarely stop and ask ourselves how we are doing, and most tools that do ask are questionnaires we fill in once and forget. So I wondered: **what if a phone could gently notice the everyday habits that tend to come with anxiety, and show them back to you?**
 
@@ -40,7 +40,7 @@ The rest of this post follows that picture from left to right: what the data loo
 
 ## Meet the data: 11,000 people and their last 24 hours
 
-Everything starts with one spreadsheet, the [Social Anxiety Dataset on Kaggle](https://www.kaggle.com/datasets/natezhang123/social-anxiety-dataset) [9]. Each of its 11,000 rows describes one person: their age, gender, and job; how long they slept and how much caffeine and alcohol they had; how active they were; whether they smoke; whether anxiety runs in their family; their stress level, heart rate, breathing rate, and sweating; whether they felt dizzy, take medication, or see a therapist; whether something big happened in their life recently; how well they eat. And finally, the number we want to predict: **anxiety level, from 1 to 10.**
+Everything starts with one spreadsheet, the [Social Anxiety Dataset on Kaggle](https://www.kaggle.com/datasets/natezhang123/social-anxiety-dataset) [2]. Each of its 11,000 rows describes one person: their age, gender, and job; how long they slept and how much caffeine and alcohol they had; how active they were; whether they smoke; whether anxiety runs in their family; their stress level, heart rate, breathing rate, and sweating; whether they felt dizzy, take medication, or see a therapist; whether something big happened in their life recently; how well they eat. And finally, the number we want to predict: **anxiety level, from 1 to 10.**
 
 One honest note before going further. This is a **synthetic dataset**, built for research and learning. The rows are generated, not collected from real patients. That makes it safe to share and great for building a prototype, but it also means everything the model learns is a pattern in this data, not a medical fact about you or me. I will come back to this at the end.
 
@@ -117,7 +117,7 @@ What comes out is always the same **16 features, in the same order**. That list 
 
 ## Choosing a model
 
-The task is **regression**: predicting a number on a scale, not choosing a category. Before reaching for anything fancy, I wanted to know what "good" even means here, so I tested a few options on the same split, with the baselines built in scikit-learn [8]: 80% of the people for training, and 20% (2,200 people) kept aside for testing.
+The task is **regression**: predicting a number on a scale, not choosing a category. Before reaching for anything fancy, I wanted to know what "good" even means here, so I tested a few options on the same split, with the baselines built in scikit-learn [3]: 80% of the people for training, and 20% (2,200 people) kept aside for testing.
 
 <figure class="my-8">
   <img src="/projects/anxiety-predictor/model-comparison-light.png" alt="Typical error (RMSE) on the test set: always guess the average 2.15, linear regression 1.16, gradient boosting 1.03, random forest 1.02, XGBoost tuned with Optuna 1.00" loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
@@ -133,7 +133,7 @@ Random forest, gradient boosting, and **XGBoost** [4] ended up within 0.03 of ea
 
 ### Letting Optuna pick the settings
 
-XGBoost has many knobs: how many trees to build, how deep each one can go, how big a step each new tree takes. Instead of guessing, I used **Optuna** [1], a tool that tries many combinations, learns from each attempt, and spends more time around the promising ones. These are the settings it found:
+XGBoost has many knobs: how many trees to build, how deep each one can go, how big a step each new tree takes. Instead of guessing, I used **Optuna** [5], a tool that tries many combinations, learns from each attempt, and spends more time around the promising ones. These are the settings it found:
 
 ```python
 XGB_PARAMS = dict(
@@ -195,7 +195,7 @@ A trained model inside a Python notebook does not help anyone holding a phone. G
 
 ### Step 1: convert, then do not trust it yet
 
-Apple's `coremltools` [3] turns the XGBoost model into a Core ML [2] file, `AnxietyPrediction.mlmodel`, which is under 1 MB:
+Apple's `coremltools` [6] turns the XGBoost model into a Core ML [7] file, `AnxietyPrediction.mlmodel`, which is under 1 MB:
 
 ```python
 coreml_model = ct.converters.xgboost.convert(
@@ -225,7 +225,7 @@ It slowed me down sometimes. It is also the reason I trust the app.
 
 A bare number is not very helpful. If an app tells you "4.7 out of 10", your next question is probably "why?", and you deserve an answer.
 
-The most popular tool for answering "why" in machine learning is **SHAP** [5]. It is excellent, but too heavy to run on a phone, and Core ML has no built-in support for it. So I built a lighter alternative with one simple formula:
+The most popular tool for answering "why" in machine learning is **SHAP** [8]. It is excellent, but too heavy to run on a phone, and Core ML has no built-in support for it. So I built a lighter alternative with one simple formula:
 
 ```plain
 weight = global importance × your intensity
@@ -271,7 +271,7 @@ The iOS app is built with SwiftUI using the MVVM pattern. There are four parts:
 - **History**: past results saved as a small JSON file on the device, so you can see how things change.
 - **About**: what the app is and is not.
 
-The web version is a faithful port. The same model is exported to ONNX and runs in your browser with ONNX Runtime Web [6], and the explanation and recommendation logic is ported line by line from Swift. Nothing is uploaded there either.
+The web version is a faithful port. The same model is exported to ONNX and runs in your browser with ONNX Runtime Web [9], and the explanation and recommendation logic is ported line by line from Swift. Nothing is uploaded there either.
 
 <figure class="my-8">
   <img src="/projects/anxiety-predictor/app-tour-light.png" alt="Three phone screens of the web app in light mode: the assessment form, the result with a 3.2 score gauge, and the top factors with recommendations" loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
@@ -314,12 +314,12 @@ And if anxiety is getting in the way of your life right now, please talk to some
 
 ## References
 
-1. Akiba, T., Sano, S., Yanase, T., Ohta, T., & Koyama, M. (2019). Optuna: A next-generation hyperparameter optimization framework. In *Proceedings of the 25th ACM SIGKDD International Conference on Knowledge Discovery & Data Mining* (pp. 2623-2631). [arXiv:1907.10902](https://arxiv.org/abs/1907.10902)
-2. Apple. Core ML. *Apple Developer Documentation*. [developer.apple.com/documentation/coreml](https://developer.apple.com/documentation/coreml)
-3. Apple. Guide to Core ML Tools. [apple.github.io/coremltools](https://apple.github.io/coremltools/docs-guides/)
+1. National Institute of Mental Health. Anxiety disorders. [nimh.nih.gov](https://www.nimh.nih.gov/health/topics/anxiety-disorders)
+2. Zhang, N. Social Anxiety Dataset. *Kaggle*. [kaggle.com/datasets/natezhang123/social-anxiety-dataset](https://www.kaggle.com/datasets/natezhang123/social-anxiety-dataset)
+3. Pedregosa, F., Varoquaux, G., Gramfort, A., Michel, V., Thirion, B., Grisel, O., et al. (2011). Scikit-learn: Machine learning in Python. *Journal of Machine Learning Research, 12*, 2825-2830. [jmlr.org](https://jmlr.org/papers/v12/pedregosa11a.html)
 4. Chen, T., & Guestrin, C. (2016). XGBoost: A scalable tree boosting system. In *Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining* (pp. 785-794). [arXiv:1603.02754](https://arxiv.org/abs/1603.02754)
-5. Lundberg, S. M., & Lee, S.-I. (2017). A unified approach to interpreting model predictions. In *Advances in Neural Information Processing Systems 30 (NeurIPS)*. [arXiv:1705.07874](https://arxiv.org/abs/1705.07874)
-6. Microsoft. How to add machine learning to your web application with ONNX Runtime. *ONNX Runtime Documentation*. [onnxruntime.ai](https://onnxruntime.ai/docs/tutorials/web/)
-7. National Institute of Mental Health. Anxiety disorders. [nimh.nih.gov](https://www.nimh.nih.gov/health/topics/anxiety-disorders)
-8. Pedregosa, F., Varoquaux, G., Gramfort, A., Michel, V., Thirion, B., Grisel, O., et al. (2011). Scikit-learn: Machine learning in Python. *Journal of Machine Learning Research, 12*, 2825-2830. [jmlr.org](https://jmlr.org/papers/v12/pedregosa11a.html)
-9. Zhang, N. Social Anxiety Dataset. *Kaggle*. [kaggle.com/datasets/natezhang123/social-anxiety-dataset](https://www.kaggle.com/datasets/natezhang123/social-anxiety-dataset)
+5. Akiba, T., Sano, S., Yanase, T., Ohta, T., & Koyama, M. (2019). Optuna: A next-generation hyperparameter optimization framework. In *Proceedings of the 25th ACM SIGKDD International Conference on Knowledge Discovery & Data Mining* (pp. 2623-2631). [arXiv:1907.10902](https://arxiv.org/abs/1907.10902)
+6. Apple. Guide to Core ML Tools. [apple.github.io/coremltools](https://apple.github.io/coremltools/docs-guides/)
+7. Apple. Core ML. *Apple Developer Documentation*. [developer.apple.com/documentation/coreml](https://developer.apple.com/documentation/coreml)
+8. Lundberg, S. M., & Lee, S.-I. (2017). A unified approach to interpreting model predictions. In *Advances in Neural Information Processing Systems 30 (NeurIPS)*. [arXiv:1705.07874](https://arxiv.org/abs/1705.07874)
+9. Microsoft. How to add machine learning to your web application with ONNX Runtime. *ONNX Runtime Documentation*. [onnxruntime.ai](https://onnxruntime.ai/docs/tutorials/web/)
