@@ -68,7 +68,7 @@ That is where my part comes in. My main contribution was the **chunking**: decid
   <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">The whole system in one picture. Steps 1 to 6 happen once per book; steps 7 and 8 happen for every question.</figcaption>
 </figure>
 
-The rest of this post follows the chunks: what the page looks like, the ways I tried to cut it, how the colored boxes became entities of their own, and how we tested the result.
+The rest of this post follows the chunks: what the page looks like, the ways I tried to cut it, how the colored boxes became entities of their own, and how we tested the result. Near the end there is also a [small guide](#a-small-guide-to-choosing-your-own-cut) for choosing a chunking method for your own documents.
 
 ## Meet the data: nine pages that are not just text
 
@@ -310,6 +310,61 @@ The chunker reads the left column first, then the right one. Near the bottom of 
 A sidebar about two kitchen servants has the same problem: it is filed under the Pantry. The words are correct in both cases. The address is not.
 
 I have not fixed this yet. The checks I had at the time (coverage, empty chunks, missing parents) all passed, because none of them asked, "Is this the right parent?"
+
+## A small guide to choosing your own cut
+
+If you are about to chunk a document of your own, please do not copy my settings. They fit one colorful adventure book. What does travel to other documents is the way of deciding.
+
+### What worked for this book, and why
+
+**Hierarchical and typed chunking** was the best fit here, for three reasons that belong to this book:
+
+- The design carries meaning. A color tells you what a block is for.
+- The content has clear places. Almost everything belongs to a room.
+- The questions are small. A DM usually wants one box, not a whole chapter.
+
+Take one of these away and the answer may change. If the same story were a plain novel, there would be no boxes to detect, and most of my rules would be useless.
+
+### What may work for yours
+
+<figure class="my-8">
+  <img src="/projects/candlelight/choose-method-light.png" alt="Four questions and a fallback from top to bottom. Boxes, colors, or tables carry meaning: hierarchical and typed, which is where the D&amp;D book landed. One clear object per answer: entity-based. Clear headings: by heading. Long prose that drifts between topics: paragraphs, then try semantic. None of these: fixed-size with overlap." loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
+  <img src="/projects/candlelight/choose-method-dark.png" alt="Four questions and a fallback from top to bottom. Boxes, colors, or tables carry meaning: hierarchical and typed, which is where the D&amp;D book landed. One clear object per answer: entity-based. Clear headings: by heading. Long prose that drifts between topics: paragraphs, then try semantic. None of these: fixed-size with overlap." loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">Many documents match more than one answer. Mixing methods is normal, and our final version did it too.</figcaption>
+</figure>
+
+The table adds what to watch out for. Only the first row comes from my own test. The others are starting points to check, not results.
+
+<div class="my-6 overflow-x-auto text-sm [&_table]:w-full [&_table]:min-w-[34rem] [&_th]:border-b [&_th]:border-gray-200 [&_th]:py-2 [&_th]:pr-4 [&_th]:text-left [&_td]:border-b [&_td]:border-gray-100 [&_td]:py-2 [&_td]:pr-4 [&_td]:align-top dark:[&_th]:border-gray-700 dark:[&_td]:border-gray-800">
+
+| Your document | A good first try | Watch out for |
+|---|---|---|
+| Game books, illustrated manuals | Hierarchical and typed | Reading order in columns, boxes under the wrong parent |
+| Product lists, FAQs, glossaries | Entity-based | Details about one object scattered over many pages |
+| Technical docs, policies, contracts | By heading, with long sections split | Clauses that depend on a definition somewhere else |
+| Transcripts, interviews, essays | Paragraphs or speaker turns, then semantic | Extra cost without a clear gain [9] |
+| Reports with many tables | One table, one chunk, with its title and column names | Tables cut in half, numbers without their labels |
+| Mixed or messy text | Fixed-size with some overlap | Sentences and boxes cut in the middle |
+
+</div>
+
+### Six steps to decide
+
+1. **Look at the pages first.** Open ten of them and ask what a human uses to find things: headings, colors, tables, numbering?
+2. **Write 10 to 20 real questions.** Do this before you write any chunking code. Mark the passage that answers each one. The length of those passages is a good hint for the size of your chunks.
+3. **Build the simplest version.** Cut by a fixed number of words or by heading. This is your baseline, the number that every smarter method has to beat.
+4. **Add structure only where the baseline fails.** Read the questions it gets wrong. Is the answer cut in half, buried in a long chunk, or missing its context? Each problem needs a different fix.
+5. **Give every chunk its address.** Add the title and the name of the parent. In my test, this alone moved the typed pieces from 62% to 70%.
+6. **Compare fairly, then read some chunks yourself.** Keep the questions and the search the same, and change only the cut. Then open 20 random chunks and ask: does this make sense alone, and is it in the right place?
+
+### Before you call it done
+
+- **How much can your model read?** With little space, the cut matters a lot. With plenty of space, simple sections may be enough.
+- **Is the text clean?** Fix scanning mistakes and remove page headers before cutting, not after.
+- **Will there be more documents?** Hand-written rules are fine for one book. For a hundred different ones, choose something simpler that survives a new layout.
+- **Is it worth the effort?** If a smarter cut does not beat the baseline on your own questions, keep the baseline.
+
+If you remember only one thing: **there is no best chunking method, only a best fit between a document, its questions, and the space your model has to read.**
 
 ## Tech stack
 
