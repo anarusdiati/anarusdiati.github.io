@@ -10,7 +10,6 @@ tags:
   - Human-Centered AI
 date: 2026-04-01
 link: https://anarusdiati.github.io/projects/anxiety-predictor/app/
-github: https://github.com/anarusdiati/AnxietyPredictor-iOS
 featured: true
 ---
 
@@ -46,8 +45,6 @@ Everything starts with one spreadsheet, the [Social Anxiety Dataset on Kaggle](h
 One honest note before going further. This is a **synthetic dataset**, built for research and learning. The rows are generated, not collected from real patients. That makes it safe to share and great for building a prototype, but it also means everything the model learns is a pattern in this data, not a medical fact about you or me. I will come back to this at the end.
 
 The file arrived in good shape: no missing values, no duplicate rows. So instead of spending days on cleaning, I could spend that time on the more interesting part: understanding what is inside.
-
-**Before you scroll, a small game.** Out of those 18 answers, which one do you think says the most about someone's anxiety? Keep your guess in mind.
 
 ## What the data told me
 
@@ -92,8 +89,6 @@ To see all the numbers at once, I measured how strongly each one moves together 
   <img src="/projects/anxiety-predictor/eda-correlation-dark.png" alt="Correlation with anxiety: stress +0.67, therapy sessions +0.52, caffeine +0.35, heart rate +0.19, sweating +0.16, breathing rate +0.16, alcohol +0.10, age -0.07, diet quality -0.22, physical activity -0.24, sleep hours -0.49" loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
   <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">How each numeric answer moves together with anxiety (Pearson correlation).</figcaption>
 </figure>
-
-How did your guess from earlier do? If you said stress or sleep, you were right.
 
 There is one result here that I find genuinely important: **therapy sessions** sit second from the top. Read naively, that would mean "more therapy, more anxiety", which is obviously not the lesson. The more likely story runs the other way: people who struggle more are more likely to seek help. Correlation tells us that two things move together, never which one causes the other. This is worth remembering any time a chart seems to give advice.
 
