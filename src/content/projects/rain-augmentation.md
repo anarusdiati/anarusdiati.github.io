@@ -1,6 +1,6 @@
 ---
 title: Rain Augmentation
-description: A physics-based rain generator that turns clear video into believable rainy footage, with drops placed in 3D, real drop sizes and speeds, and rain that stays smooth from frame to frame. Runs in the browser.
+description: A physics-based rain generator that turns clear video into realistic rainy footage, right in your browser.
 tags:
   - Computer Vision
   - Machine Learning
