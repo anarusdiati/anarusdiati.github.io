@@ -27,7 +27,7 @@ There is no board to win on. Each player creates one character, such as a fighte
 <figure class="my-8">
   <img src="/projects/candlelight/game-table-light.png" alt="Illustration of a D&D table seen from above. The Dungeon Master sits behind a screen with a book and notes, thinking: which page was that on again? Around the table are a rogue, a cleric, a fighter, and a wizard, with character sheets, dice, a map with small figures, and a lit candle. The rogue says: I open the door, what do I see?" loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/candlelight/game-table-dark.png" alt="Illustration of a D&D table seen from above. The Dungeon Master sits behind a screen with a book and notes, thinking: which page was that on again? Around the table are a rogue, a cleric, a fighter, and a wizard, with character sheets, dice, a map with small figures, and a lit candle. The rogue says: I open the door, what do I see?" loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">The players each look after one character. The DM looks after the whole world, usually with a book hidden behind the screen.</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">A typical Dungeons &amp; Dragons table seen from above, with the Dungeon Master and four players.</figcaption>
 </figure>
 
 So the players each carry one character. The DM carries everyone else: every monster, every shopkeeper, every locked door.
@@ -55,7 +55,7 @@ The app runs on macOS and covers one adventure, "The Joy of Extradimensional Spa
 <figure class="my-8">
   <img src="/projects/candlelight/app-chat-light.png" alt="Illustration of the Candlelight macOS chat window. The question about the puzzle book with the letter T gets a one-sentence answer: on the middle table in M11. The question about the pantry gets three scenario cards: one from the book and two labeled homebrew." loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/candlelight/app-chat-dark.png" alt="Illustration of the Candlelight macOS chat window. The question about the puzzle book with the letter T gets a one-sentence answer: on the middle table in M11. The question about the pantry gets three scenario cards: one from the book and two labeled homebrew." loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">The label homebrew marks ideas the model made up, so the DM can tell them apart from the book.</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">The Candlelight chat on macOS: a short answer to a factual question, and scenario cards for a situation at the table.</figcaption>
 </figure>
 
 Under the hood it uses **retrieval-augmented generation (RAG)** [7]: first search the book for the relevant passages, then let a language model write an answer from what was found. The model is only as good as the passages it receives.
@@ -65,7 +65,7 @@ That is where my part comes in. My main contribution was the **chunking**: decid
 <figure class="my-8">
   <img src="/projects/candlelight/pipeline-light.png" alt="Eight steps: PDF in with 9 pages, clean, read the design, build the tree, add context, 115 chunks out, search, answer. Steps 2 to 6 are highlighted as the chunking work." loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/candlelight/pipeline-dark.png" alt="Eight steps: PDF in with 9 pages, clean, read the design, build the tree, add context, 115 chunks out, search, answer. Steps 2 to 6 are highlighted as the chunking work." loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">The whole system in one picture. Steps 1 to 6 happen once per book; steps 7 and 8 happen for every question.</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">Overview of the Candlelight pipeline, from the PDF to the answer. The highlighted steps are the chunking work.</figcaption>
 </figure>
 
 The rest of this post follows the chunks: what the page looks like, the ways I tried to cut it, how the colored boxes became entities of their own, and how we tested the result. Near the end there is also a [small guide](#a-small-guide-to-choosing-your-own-cut) for choosing a chunking method for your own documents.
@@ -87,7 +87,7 @@ This is the core of my chunker. The book's designers had already separated the c
 <figure class="my-8">
   <img src="/projects/candlelight/page-signals-light.png" alt="Four visual signals and how many blocks each one found: pink-mauve box is read-aloud text, 17. Cream box with Armor Class is a monster stat block, 3. Cream box without it is a sidebar, 2. Bold italic opening is a named topic, 20." loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/candlelight/page-signals-dark.png" alt="Four visual signals and how many blocks each one found: pink-mauve box is read-aloud text, 17. Cream box with Armor Class is a monster stat block, 3. Cream box without it is a sidebar, 2. Bold italic opening is a named topic, 20." loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">The gray lines stand in for the book's text. The colors are close to the real ones.</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">Visual signals on the page and the type of block each one marks, with how many were found in the chapter.</figcaption>
 </figure>
 
 A pink-mauve box is always something the DM reads to the players. A cream box is either a monster or a sidebar, and the words "Armor Class" (how hard a creature is to hit) tell them apart. A paragraph opening in bold italic introduces something with a name, such as a treasure or a secret door.
@@ -97,7 +97,7 @@ So I stopped treating the PDF as text and started treating it as a **picture wit
 <figure class="my-8">
   <img src="/projects/candlelight/color-to-entity-light.png" alt="Four steps. Sample the pixels behind each line. Name the color: mauve 95 lines, cream 129 lines, paper 563 lines. Group neighboring lines with the same color. Make it an entity with type read_aloud, parent room_m8, page 22, 50 words." loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/candlelight/color-to-entity-dark.png" alt="Four steps. Sample the pixels behind each line. Name the color: mauve 95 lines, cream 129 lines, paper 563 lines. Group neighboring lines with the same color. Make it an entity with type read_aloud, parent room_m8, page 22, 50 words." loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">The example in step 4 is the real read-aloud box of the dining room.</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">The four steps that turn a colored box in the PDF into a chunk of its own.</figcaption>
 </figure>
 
 **1. Sample.** PyMuPDF [8] gives every line of text with its font, size, and position. I render the page as an image and look at the pixels behind each line. The letters themselves are dark and would spoil the color, so only the brightest quarter of the pixels counts.
@@ -133,7 +133,7 @@ So the chunks are **nested**. The adventure is the root. Inside it are sections,
 <figure class="my-8">
   <img src="/projects/candlelight/nested-chunks-light.png" alt="Nested boxes: Adventure contains Fistandia's Mansion, which contains Encounter Locations, which contains M8 Dining Room with 23 words of its own and three children: room description 50 words, Mimic Chair 93 words, Treasure 16 words." loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/candlelight/nested-chunks-dark.png" alt="Nested boxes: Adventure contains Fistandia's Mansion, which contains Encounter Locations, which contains M8 Dining Room with 23 words of its own and three children: room description 50 words, Mimic Chair 93 words, Treasure 16 words." loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">Read it from the outside in to find a place, or from the inside out to find where a piece belongs.</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">An example of nested chunks: the branch for one room, from the adventure root down to its children.</figcaption>
 </figure>
 
 If you like brackets, the same branch looks like this, with every pair of parentheses holding the children of the name before it:
@@ -155,7 +155,7 @@ A DM rarely asks for a whole room. They ask for one thing in it. That is where s
 <figure class="my-8">
   <img src="/projects/candlelight/answer-size-light.png" alt="Words in the chunk that holds the answer, section versus typed piece. Dining room treasure: 182 versus 16. Puzzle book with the letter T: 213 versus 20. Bedroom read-aloud: 197 versus 59. Animated broom stats: 538 versus 164." loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/candlelight/answer-size-dark.png" alt="Words in the chunk that holds the answer, section versus typed piece. Dining room treasure: 182 versus 16. Puzzle book with the letter T: 213 versus 20. Bedroom read-aloud: 197 versus 59. Animated broom stats: 538 versus 164." loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">Shorter is only better here because the small chunk still holds the complete answer.</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">Size of the chunk that holds the answer, chunked by heading versus typed pieces, for four example questions.</figcaption>
 </figure>
 
 ## The chunking methods I compared
@@ -165,7 +165,7 @@ There are many ways to cut a text. These are the five I compared on this chapter
 <figure class="my-8">
   <img src="/projects/candlelight/chunking-methods-light.png" alt="Five sketches of the same page. Fixed-size and semantic cuts run through the colored boxes. By heading keeps the whole room together. Entity-based makes three groups. Hierarchical and typed frames every block separately." loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/candlelight/chunking-methods-dark.png" alt="Five sketches of the same page. Fixed-size and semantic cuts run through the colored boxes. By heading keeps the whole room together. Entity-based makes three groups. Hierarchical and typed frames every block separately." loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">The first two methods read only the words. The last one also reads the page.</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">Five chunking methods applied to the same simplified page.</figcaption>
 </figure>
 
 - **Fixed-size.** Count words and cut. It is the simplest method, and it never looks at the content.
@@ -220,7 +220,7 @@ I used the 156 questions that point to at least one passage taken directly from 
 <figure class="my-8">
   <img src="/projects/candlelight/chunking-comparison-light.png" alt="Evidence found in the first 500 words: semantic 51%, fixed 80 words 54%, fixed 200 words 60%, by heading 63%, entity-based 68%, hierarchical and typed 70%." loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/candlelight/chunking-comparison-dark.png" alt="Evidence found in the first 500 words: semantic 51%, fixed 80 words 54%, fixed 200 words 60%, by heading 63%, entity-based 68%, hierarchical and typed 70%." loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">The semantic version uses a setting that gives pieces of about the same average size, 78 words. A common default setting, with much larger pieces, reached 34%.</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">Share of the needed evidence found in the first 500 retrieved words, by chunking method (156 questions).</figcaption>
 </figure>
 
 Three things stood out:
@@ -236,7 +236,7 @@ The entity-based version came close, at 68%. With a test this small, I would not
 <figure class="my-8">
   <img src="/projects/candlelight/reading-budget-light.png" alt="Evidence found at 150, 250, 500, and 1,000 words. Hierarchical: 52%, 59%, 70%, 82%. By heading: 34%, 50%, 63%, 81%. Fixed 200 words: 27%, 40%, 60%, 72%." loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/candlelight/reading-budget-dark.png" alt="Evidence found at 150, 250, 500, and 1,000 words. Hierarchical: 52%, 59%, 70%, 82%. By heading: 34%, 50%, 63%, 81%. Fixed 200 words: 27%, 40%, 60%, 72%." loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">In the real test run, the two chunks handed to the model held 223 words on average. That is the left side of this chart.</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">Share of the needed evidence found as the reading budget grows from 150 to 1,000 words.</figcaption>
 </figure>
 
 If the model may read only 150 words, the hierarchical pieces find 52% of the evidence and full sections find 34%. With 1,000 words, the two are practically tied.
@@ -268,7 +268,7 @@ A RAG system can fail in two places, so we scored both.
 <figure class="my-8">
   <img src="/projects/candlelight/benchmark-light.png" alt="Hit at 5 by difficulty: easy 94% of 100 questions, medium 78% of 41, hard 79% of 19, all 88% of 160." loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/candlelight/benchmark-dark.png" alt="Hit at 5 by difficulty: easy 94% of 100 questions, medium 78% of 41, hard 79% of 19, all 88% of 160." loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">Easy questions ask for one fact. Hard ones need several rooms at once, or some improvisation.</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">Hit@5 of the final system by question difficulty (160 questions).</figcaption>
 </figure>
 
 These numbers belong to the whole system, not to chunking alone. I also checked how much the hand-written chunks carried: for 9 of the 141 successful questions, they were the only correct chunk in the top five. Useful, but not what holds the system up.
@@ -280,7 +280,7 @@ For the written answers we used the **RAG triad** [15], three checks between the
 <figure class="my-8">
   <img src="/projects/candlelight/rag-triad-light.png" alt="Triangle between question, context, and answer with average scores out of 5: context relevance 4.63, answer relevance 3.98, groundedness 3.55. Faithfulness 3.61." loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/candlelight/rag-triad-dark.png" alt="Triangle between question, context, and answer with average scores out of 5: context relevance 4.63, answer relevance 3.98, groundedness 3.55. Faithfulness 3.61." loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">Each side of the triangle can fail on its own, which is why one overall score would hide the problem.</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">The RAG triad: three checks between question, context, and answer, with average scores from 1 to 5.</figcaption>
 </figure>
 
 The pattern is clear. The chunks are usually relevant (4.63 out of 5), but the model sometimes adds things that are not in them (3.55 for groundedness). Part of that is by design, because the app is allowed to improvise scenarios, and it labels them "homebrew". Part of it is simply room to improve.
@@ -302,7 +302,7 @@ Looking into John's missing answer turned up something else. The monster box he 
 <figure class="my-8">
   <img src="/projects/candlelight/wrong-room-light.png" alt="Simplified page. Left column: M3 Library, then the heading M4 Exercise Room. Right column: an illustration, then the stat block of the Swarm of Animated Books. The block was filed under M4 but belongs to M3." loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/candlelight/wrong-room-dark.png" alt="Simplified page. Left column: M3 Library, then the heading M4 Exercise Room. Right column: an illustration, then the stat block of the Swarm of Animated Books. The block was filed under M4 but belongs to M3." loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">To a human reader the box obviously goes with the Library. To a top-to-bottom reader it does not.</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">How reading order on a two-column page placed a monster box under the wrong room.</figcaption>
 </figure>
 
 The chunker reads the left column first, then the right one. Near the bottom of the left column, a new heading starts room M4. The monster box sits in the right column, so by reading order it comes after that heading. The rule "everything after a heading belongs to that heading" did exactly what I told it to do.
@@ -330,7 +330,7 @@ Take one of these away and the answer may change. If the same story were a plain
 <figure class="my-8">
   <img src="/projects/candlelight/choose-method-light.png" alt="Four questions and a fallback from top to bottom. Boxes, colors, or tables carry meaning: hierarchical and typed, which is where the D&amp;D book landed. One clear object per answer: entity-based. Clear headings: by heading. Long prose that drifts between topics: paragraphs, then try semantic. None of these: fixed-size with overlap." loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/candlelight/choose-method-dark.png" alt="Four questions and a fallback from top to bottom. Boxes, colors, or tables carry meaning: hierarchical and typed, which is where the D&amp;D book landed. One clear object per answer: entity-based. Clear headings: by heading. Long prose that drifts between topics: paragraphs, then try semantic. None of these: fixed-size with overlap." loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">Many documents match more than one answer. Mixing methods is normal, and our final version did it too.</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">A simple decision flow for choosing a starting chunking method.</figcaption>
 </figure>
 
 The table adds what to watch out for. Only the first row comes from my own test. The others are starting points to check, not results.
