@@ -1,6 +1,6 @@
 ---
-title: "Giving Anxiety a Number: An On-Device Anxiety Predictor for iPhone"
-description: How 11,000 rows of lifestyle data became a small model that runs on an iPhone, explains its own answers, and never sends your data anywhere.
+title: "Giving Anxiety a Number: Predicting Anxiety Levels from Everyday Habits"
+description: Predicting anxiety levels from everyday lifestyle data with a lightweight model that explains its results and runs on-device.
 tags:
   - Machine Learning
   - iOS
@@ -33,7 +33,7 @@ You can [try the web version](https://anarusdiati.github.io/projects/anxiety-pre
 <figure class="my-8">
   <img src="/projects/anxiety-predictor/pipeline-light.png" alt="Eight steps in two lanes. On the laptop in Python: survey data, clean up, train, convert and check. On the phone in Swift: you answer, same clean up, predict, explain." loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/anxiety-predictor/pipeline-dark.png" alt="Eight steps in two lanes. On the laptop in Python: survey data, clean up, train, convert and check. On the phone in Swift: you answer, same clean up, predict, explain." loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">The whole project in one picture. The top half happens once, on my laptop. The bottom half happens every time someone uses the app.</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">An overview of the project, from the training data to the app.</figcaption>
 </figure>
 
 The rest of this post follows that picture from left to right: what the data looks like, what it taught me, how the model was chosen, and how a Python model ended up explaining itself inside a Swift app.
@@ -55,7 +55,7 @@ The first thing I looked at was the anxiety level itself.
 <figure class="my-8">
   <img src="/projects/anxiety-predictor/eda-target-light.png" alt="Bar chart of people per anxiety level: 1,039 at level 1, 1,756 at 2, 2,407 at 3, 2,416 at 4, 1,629 at 5, 616 at 6, 123 at 7, 363 at 8, 329 at 9, 322 at 10" loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/anxiety-predictor/eda-target-dark.png" alt="Bar chart of people per anxiety level: 1,039 at level 1, 1,756 at 2, 2,407 at 3, 2,416 at 4, 1,629 at 5, 616 at 6, 123 at 7, 363 at 8, 329 at 9, 322 at 10" loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">How anxiety levels are spread across the 11,000 people. The colors match the three ranges the app uses.</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">Distribution of anxiety levels in the dataset.</figcaption>
 </figure>
 
 In the first version of this post I called this distribution "relatively balanced". Looking at it again, that was not right. Almost half the people are in the low range, and only 9% reach 8 or higher. There is also a strange dip at level 7, with only 123 people, while 8, 9, and 10 each have over 300.
@@ -69,7 +69,7 @@ Next, I grouped people by their answers and looked at the average anxiety level 
 <figure class="my-8">
   <img src="/projects/anxiety-predictor/eda-stress-sleep-light.png" alt="Two bar charts. Average anxiety rises from 1.9 at stress 1 to 5.9 at stress 10, with a jump between 7 and 8. Average anxiety falls from 8.4 for people sleeping 4 hours or less to 2.7 for people sleeping over 9 hours." loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/anxiety-predictor/eda-stress-sleep-dark.png" alt="Two bar charts. Average anxiety rises from 1.9 at stress 1 to 5.9 at stress 10, with a jump between 7 and 8. Average anxiety falls from 8.4 for people sleeping 4 hours or less to 2.7 for people sleeping over 9 hours." loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">Average anxiety level by self-rated stress (left) and by hours of sleep (right).</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">Average anxiety level by stress level and by hours of sleep.</figcaption>
 </figure>
 
 **Stress** climbs steadily, then jumps: going from 7 to 8 adds about 1.4 points, more than any other single step.
@@ -87,7 +87,7 @@ To see all the numbers at once, I measured how strongly each one moves together 
 <figure class="my-8">
   <img src="/projects/anxiety-predictor/eda-correlation-light.png" alt="Correlation with anxiety: stress +0.67, therapy sessions +0.52, caffeine +0.35, heart rate +0.19, sweating +0.16, breathing rate +0.16, alcohol +0.10, age -0.07, diet quality -0.22, physical activity -0.24, sleep hours -0.49" loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/anxiety-predictor/eda-correlation-dark.png" alt="Correlation with anxiety: stress +0.67, therapy sessions +0.52, caffeine +0.35, heart rate +0.19, sweating +0.16, breathing rate +0.16, alcohol +0.10, age -0.07, diet quality -0.22, physical activity -0.24, sleep hours -0.49" loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">How each numeric answer moves together with anxiety (Pearson correlation).</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">Correlation between each numeric feature and anxiety level.</figcaption>
 </figure>
 
 There is one result here that I find genuinely important: **therapy sessions** sit second from the top. Read naively, that would mean "more therapy, more anxiety", which is obviously not the lesson. The more likely story runs the other way: people who struggle more are more likely to seek help. Correlation tells us that two things move together, never which one causes the other. This is worth remembering any time a chart seems to give advice.
@@ -105,7 +105,7 @@ Raw answers are not quite ready for a model. Some are words ("Yes", "No"), some 
 <figure class="my-8">
   <img src="/projects/anxiety-predictor/preprocessing-light.png" alt="Diagram turning 18 survey answers into 16 model features: 8 numbers kept, 5 Yes/No answers turned into 1 or 0, therapy sessions grouped into 4 levels, weekly activity and alcohol divided by 7, gender and occupation removed" loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/anxiety-predictor/preprocessing-dark.png" alt="Diagram turning 18 survey answers into 16 model features: 8 numbers kept, 5 Yes/No answers turned into 1 or 0, therapy sessions grouped into 4 levels, weekly activity and alcohol divided by 7, gender and occupation removed" loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">What happens to each of the 18 answers before the model sees them.</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">Preprocessing steps from survey answers to model features.</figcaption>
 </figure>
 
 - **Yes / No becomes 1 / 0, strictly.** If a value shows up that is not clearly yes or no, the script stops and names the bad value. Quietly turning a strange value into "missing" is one of the easiest ways to let a model learn from garbage without anyone noticing.
@@ -122,7 +122,7 @@ The task is **regression**: predicting a number on a scale, not choosing a categ
 <figure class="my-8">
   <img src="/projects/anxiety-predictor/model-comparison-light.png" alt="Typical error (RMSE) on the test set: always guess the average 2.15, linear regression 1.16, gradient boosting 1.03, random forest 1.02, XGBoost tuned with Optuna 1.00" loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/anxiety-predictor/model-comparison-dark.png" alt="Typical error (RMSE) on the test set: always guess the average 2.15, linear regression 1.16, gradient boosting 1.03, random forest 1.02, XGBoost tuned with Optuna 1.00" loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">Typical error of each approach on 2,200 people the models never saw. Lower is better.</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">Model comparison on the test set.</figcaption>
 </figure>
 
 The first bar is the lazy baseline: always guess the average, about 3.9. It is off by more than 2 points on a typical person. A straight line (linear regression) halves that error. The tree models do clearly better again.
@@ -166,7 +166,7 @@ Averages are tidy, though, and people are not. So I split the error by how anxio
 <figure class="my-8">
   <img src="/projects/anxiety-predictor/error-by-range-light.png" alt="Average prediction minus actual level by actual range: +0.56 for levels 1 to 3, -0.39 for 4 to 5, -1.39 for 6 to 7, -0.13 for 8 to 10" loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/anxiety-predictor/error-by-range-dark.png" alt="Average prediction minus actual level by actual range: +0.56 for levels 1 to 3, -0.39 for 4 to 5, -1.39 for 6 to 7, -0.13 for 8 to 10" loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">Where the model guesses too high (above zero) or too low (below zero).</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">Prediction error by actual anxiety level.</figcaption>
 </figure>
 
 Here is the pattern I warned about earlier. The model nudges very calm people up a little and nudges people in the middle down. It is weakest for people who really sit at **6 to 7**, whom it underestimates by about 1.4 points. That is also the thinnest part of the data: only 138 such people in the test set, partly because of that strange dip at level 7.
@@ -180,7 +180,7 @@ XGBoost can report how much each feature contributed to its decisions overall. T
 <figure class="my-8">
   <img src="/projects/anxiety-predictor/importance-light.png" alt="Feature importance in two trainings. Stress 56.6% and 54.3%, sleep 24.3% and 15.3%, therapy 8.7% and 12.2%, caffeine 4.3% and 2.5%, diet quality 1.6% and 4.2%, physical activity 1.3% and 1.5%" loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/anxiety-predictor/importance-dark.png" alt="Feature importance in two trainings. Stress 56.6% and 54.3%, sleep 24.3% and 15.3%, therapy 8.7% and 12.2%, caffeine 4.3% and 2.5%, diet quality 1.6% and 4.2%, physical activity 1.3% and 1.5%" loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">The six most important features in two trainings on the same data. The other ten share what is left.</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">Feature importance in two training runs.</figcaption>
 </figure>
 
 **Stress** leads both times with more than half of the decisions. The rest of the list is less stable. In the iPhone model, sleep takes 24%. In the retrained web model, it drops to 15%, and therapy picks up the difference.
@@ -247,7 +247,7 @@ To see why this matters, meet two example people. **Alice** is 24, slept 3.5 hou
 <figure class="my-8">
   <img src="/projects/anxiety-predictor/explain-light.png" alt="Alice: sleep weight 0.153 is her top factor, stress 0.078, therapy 0.037. John: stress weight 0.310 is his top factor, therapy 0.037, sleep 0. Both scored 3.2." loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/anxiety-predictor/explain-dark.png" alt="Alice: sleep weight 0.153 is her top factor, stress 0.078, therapy 0.037. John: stress weight 0.310 is his top factor, therapy 0.037, sleep 0. Both scored 3.2." loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">The formula applied to Alice and John, using the importance values of the web demo model.</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">How the app ranks contributing factors for each person.</figcaption>
 </figure>
 
 Sleep matters less than stress overall, but Alice's sleep is so short that it becomes her top factor. For John, sleep drops out completely, because 8 hours is in the healthy range. Same score, two different stories, and the app shows each of them their own.
@@ -255,7 +255,7 @@ Sleep matters less than stress overall, but Alice's sleep is so short that it be
 <figure class="my-8">
   <img src="/projects/anxiety-predictor/app-same-score-light.png" alt="Two result screens from the web demo, both showing 3.2 low. Alice's top factor is sleep at 3.5 hours per night. John's top factor is stress at 7 out of 10." loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/anxiety-predictor/app-same-score-dark.png" alt="Two result screens from the web demo, both showing 3.2 low. Alice's top factor is sleep at 3.5 hours per night. John's top factor is stress at 7 out of 10." loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">The real result screens for Alice and John.</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">Result screens for two example users with the same score.</figcaption>
 </figure>
 
 Which one sounds more like your week, Alice's or John's? I think most of us have been both at different times.
@@ -276,7 +276,7 @@ The web version is a faithful port. The same model is exported to ONNX and runs 
 <figure class="my-8">
   <img src="/projects/anxiety-predictor/app-tour-light.png" alt="Three phone screens of the web app in light mode: the assessment form, the result with a 3.2 score gauge, and the top factors with recommendations" loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/anxiety-predictor/app-tour-dark.png" alt="Three phone screens of the web app in dark mode: the assessment form, the result with a 3.2 score gauge, and the top factors with recommendations" loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">The app follows your device's light or dark mode. Tap the moon icon at the top of this page and this picture switches too.</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">Main screens of the app.</figcaption>
 </figure>
 
 ## Tech stack
