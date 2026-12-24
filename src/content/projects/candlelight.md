@@ -1,6 +1,6 @@
 ---
 title: "Candlelight: Teaching a Dungeon Master's Assistant Where to Cut the Book"
-description: How our team built a macOS assistant for Dungeon Masters, and how I turned a colorful D&D adventure into chunks it can search, by reading box colors and fonts instead of counting words.
+description: A macOS assistant for Dungeon Masters, and what building it taught me about choosing a chunking method for RAG.
 tags:
   - NLP
   - RAG
