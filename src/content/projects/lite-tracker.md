@@ -1,6 +1,6 @@
 ---
 title: "Lite Tracker: Consistent Multi-Object Tracking When the Frame Rate Drops"
-description: A small, fast multi-object tracker that keeps one consistent ID per person when CCTV is processed at only 1 to 5 frames per second. Tested on hand-labelled warehouse clips and the MOT17 benchmark.
+description: A lightweight tracker that keeps the same ID on each person, even in low frame rate CCTV footage.
 tags:
   - Computer Vision
   - Machine Learning
