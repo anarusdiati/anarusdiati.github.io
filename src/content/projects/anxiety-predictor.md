@@ -1,6 +1,6 @@
 ---
 title: "Giving Anxiety a Number: Predicting Anxiety Levels from Everyday Habits"
-description: How 11,000 rows of lifestyle data became a small model that runs on an iPhone, explains its own answers, and never sends your data anywhere.
+description: Predicting anxiety levels from everyday lifestyle data with a lightweight model that explains its results and runs on-device.
 tags:
   - Machine Learning
   - iOS
