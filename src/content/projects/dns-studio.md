@@ -1,6 +1,6 @@
 ---
 title: "From Brushstrokes to Feelings: Building an Emotion and Art Style Classifier for Paintings"
-description: How three art lovers built one app, and how a model was trained to predict the emotions a painting evokes.
+description: Recognizing the emotions and art styles of paintings with a lightweight model that runs on-device.
 tags:
   - Machine Learning
   - Computer Vision
@@ -26,7 +26,7 @@ The result is **DNS Studio**, an app that runs on iPad. If the name makes you th
 <figure class="my-8">
   <img src="/projects/dns-studio/app-journey-light.png" alt="Three parts of the DNS Studio iPad app: analyze a painting, restyle an image, and learn to paint it in layers" loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/dns-studio/app-journey-dark.png" alt="Three parts of the DNS Studio iPad app: analyze a painting, restyle an image, and learn to paint it in layers" loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">The three parts of DNS Studio. You look at a painting, make something in that spirit, then learn how to paint it.</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">The three parts of DNS Studio.</figcaption>
 </figure>
 
 This post is about my part, and about two questions: **can a model learn how a painting makes people feel, and can it recognize the style it was painted in?**
@@ -55,7 +55,7 @@ ArtEmis asked people the same kind of question, and gave them nine options: amus
 <figure class="my-8">
   <img src="/projects/dns-studio/artemis-sample-light.png" alt="Five ArtEmis rows for Monet's Impression, Sunrise, each with an emotion and a written reason" loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/dns-studio/artemis-sample-dark.png" alt="Five ArtEmis rows for Monet's Impression, Sunrise, each with an emotion and a written reason" loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">A small excerpt from ArtEmis [1]. Five people looked at the same Monet and gave five different emotions.</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">Sample annotations from ArtEmis [1].</figcaption>
 </figure>
 
 Did anyone pick the same emotion as you? Most works in the dataset have five or six votes like these. I trained on the emotion votes and the style labels. The written reasons were not used for training, but they are a joy to read.
@@ -71,7 +71,7 @@ An art style is a shared way of painting. Impressionism chases light with loose 
 <figure class="my-8">
   <img src="/projects/dns-studio/wikiart-sample-light.jpg" alt="Eight WikiArt paintings with their style labels: Ukiyo-e by Hokusai, Baroque by Vermeer, Romanticism by Friedrich, Impressionism by Monet, Pointillism by Seurat, Post-Impressionism by Van Gogh, Art Nouveau by Klimt, Cubism by Juan Gris" loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/dns-studio/wikiart-sample-dark.jpg" alt="Eight WikiArt paintings with their style labels: Ukiyo-e by Hokusai, Baroque by Vermeer, Romanticism by Friedrich, Impressionism by Monet, Pointillism by Seurat, Post-Impressionism by Van Gogh, Art Nouveau by Klimt, Cubism by Juan Gris" loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">Eight paintings from my training data, grouped by their WikiArt style label [2]. All eight artworks are in the public domain.</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">Sample paintings and their WikiArt style labels [2].</figcaption>
 </figure>
 
 ### One painting, 50 votes
@@ -81,7 +81,7 @@ Some works have many more votes. The Monet you just looked at has 50, and they l
 <figure class="my-8">
   <img src="/projects/dns-studio/votes-light.jpg" alt="Monet's Impression, Sunrise and its 50 ArtEmis votes: contentment 21, awe 15, excitement 5, fear 3, sadness 3, something else 2, amusement 1, anger and disgust 0" loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/dns-studio/votes-dark.jpg" alt="Monet's Impression, Sunrise and its 50 ArtEmis votes: contentment 21, awe 15, excitement 5, fear 3, sadness 3, something else 2, amusement 1, anger and disgust 0" loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">The votes for Monet's <em>Impression, Sunrise</em> in ArtEmis [1]. Contentment leads, but it is not a majority. Painting: Claude Monet, 1872, public domain.</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">Emotion votes for one painting in ArtEmis [1].</figcaption>
 </figure>
 
 So what is the "correct" emotion here? If I kept only the winner, I would throw away 29 of the 50 opinions. Instead, I turned the votes into proportions: 42% contentment, 30% awe, 10% excitement, and so on. This is called a **soft label**. The model learns the whole spread of reactions, not a single answer.
@@ -100,7 +100,7 @@ Then I trained on it, and the result looked decent until I checked each emotion 
 <figure class="my-8">
   <img src="/projects/dns-studio/imbalance-light.png" alt="Paintings per dominant emotion, from contentment 28,198 down to anger 374" loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/dns-studio/imbalance-dark.png" alt="Paintings per dominant emotion, from contentment 28,198 down to anger 374" loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">Dominant emotion per painting. When emotions tie, the first one in the dataset's order is counted.</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">Distribution of dominant emotions in the dataset.</figcaption>
 </figure>
 
 Contentment is the dominant emotion in 28,198 paintings. Anger is the dominant emotion in only 374. A model trained on this learns a lazy but effective habit: when in doubt, say contentment. My first model gave that answer for 53% of the test paintings, and it never predicted anger once.
@@ -112,7 +112,7 @@ I could not create more angry paintings, but I could change how often the model 
 <figure class="my-8">
   <img src="/projects/dns-studio/sampling-light.png" alt="Paintings shown per epoch by emotion, before and after weighted sampling; after sampling every emotion is drawn about 6,225 times" loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/dns-studio/sampling-dark.png" alt="Paintings shown per epoch by emotion, before and after weighted sampling; after sampling every emotion is drawn about 6,225 times" loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">What one round of training looks like before and after weighted sampling.</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">Training samples per emotion before and after weighted sampling.</figcaption>
 </figure>
 
 On average, every emotion now gets about 6,225 draws per epoch. Contentment is shown less, and anger is shown far more. There is a catch, though: the model still has only 262 anger paintings to learn from, repeated about 24 times per epoch. Sampling balances attention. It does not create new information.
@@ -136,7 +136,7 @@ A model on a server can be as heavy as the budget allows. A model inside an app 
 <figure class="my-8">
   <img src="/projects/dns-studio/model-tradeoff-light.png" alt="ResNet-50, EfficientNet-B0 and EfficientNetV2-S. ImageNet accuracy 76.0, 77.1, 83.9 percent. Weights at 16-bit 51, 11, 43 MB. iPhone 12 latency 2.7 ms, 1.7 ms, not reported" loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/dns-studio/model-tradeoff-dark.png" alt="ResNet-50, EfficientNet-B0 and EfficientNetV2-S. ImageNet accuracy 76.0, 77.1, 83.9 percent. Weights at 16-bit 51, 11, 43 MB. iPhone 12 latency 2.7 ms, 1.7 ms, not reported" loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">ResNet-50 and the two EfficientNets I trained. Accuracy and parameter counts from [5], [6], latency from Apple researchers [7]. File sizes are my estimate from the parameter counts.</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">Comparison of ResNet-50 and EfficientNet models [5], [6], [7].</figcaption>
 </figure>
 
 **EfficientNet-B0** does very well on this list. On ImageNet, a standard benchmark of everyday photos, it reaches 77.1% with 5.3 million parameters, while ResNet-50 is listed at 76.0% with 26 million [5]. A smaller file does not always mean a faster model, though. Apple researchers found only a weak link between parameter count and speed on a phone [7]. Their own test covers both networks on an iPhone 12: about 1.7 milliseconds for EfficientNet-B0 and 2.7 for ResNet-50.
@@ -173,7 +173,7 @@ V1 used **EfficientNet-B0** [5], a compact network with about 4.7 million parame
 <figure class="my-8">
   <img src="/projects/dns-studio/model-v1-light.jpg" alt="V1 flow: 224 pixel image, EfficientNet-B0, emotion head. V1 answered contentment for 53.4 percent of test paintings and never anger" loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/dns-studio/model-v1-dark.jpg" alt="V1 flow: 224 pixel image, EfficientNet-B0, emotion head. V1 answered contentment for 53.4 percent of test paintings and never anger" loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">How V1 works, and what it answered. More than half of its answers were contentment.</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">V1 architecture and its predictions on the test set.</figcaption>
 </figure>
 
 It reached **49.6% accuracy**, the highest of all three versions. It was also the least balanced. It found 80.5% of the contentment paintings, 3.1% of the disgust ones, and none of the anger ones.
@@ -193,7 +193,7 @@ I also added **Grad-CAM** [12], which draws a heatmap of the areas that influenc
 <figure class="my-8">
   <img src="/projects/dns-studio/model-v2-light.jpg" alt="V2: weighted sampling, then training at 224 pixels, then at 300 pixels. Below, a Grad-CAM heatmap for awe on Monet's Impression, Sunrise" loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/dns-studio/model-v2-dark.jpg" alt="V2: weighted sampling, then training at 224 pixels, then at 300 pixels. Below, a Grad-CAM heatmap for awe on Monet's Impression, Sunrise" loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">How V2 was trained, and a real Grad-CAM example. For awe, V2 focused on the glowing sky and the water around the front boat. This painting was not in its training data.</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">V2 training stages and a Grad-CAM example.</figcaption>
 </figure>
 
 Not every heatmap is this readable. On the same Monet, the map for contentment lit up only a few small spots. I treat Grad-CAM as a clue, not as proof.
@@ -212,7 +212,7 @@ This is **multi-task learning** [11]: related tasks share one network and can he
 <figure class="my-8">
   <img src="/projects/dns-studio/architecture-light.png" alt="V3 architecture: a 300 by 300 painting goes through an EfficientNetV2-S backbone to a 1,280 number embedding, which feeds an emotion head with 9 outputs and a style head with 27 outputs" loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/dns-studio/architecture-dark.png" alt="V3 architecture: a 300 by 300 painting goes through an EfficientNetV2-S backbone to a 1,280 number embedding, which feeds an emotion head with 9 outputs and a style head with 27 outputs" loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">The V3 architecture. Emotion is the main task, so it has the larger weight in the loss.</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">V3 architecture.</figcaption>
 </figure>
 
 V3 did not start from zero. It continued from the V2 weights, and only the style head was new. Its best checkpoint came at epoch 12 of 15.
@@ -222,7 +222,7 @@ It reached **45.7% accuracy** and **34.5% macro recall**, and it identified the 
 <figure class="my-8">
   <img src="/projects/dns-studio/versions-light.png" alt="V1, V2, V3 accuracy 49.6, 45.5, 45.7 percent; macro recall 27.2, 32.7, 34.5 percent" loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/dns-studio/versions-dark.png" alt="V1, V2, V3 accuracy 49.6, 45.5, 45.7 percent; macro recall 27.2, 32.7, 34.5 percent" loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">All three versions on paintings that none of them saw during training.</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">Model comparison on the test set.</figcaption>
 </figure>
 
 <div class="my-6 overflow-x-auto text-sm [&_table]:w-full [&_table]:min-w-[34rem] [&_th]:border-b [&_th]:border-gray-200 [&_th]:py-2 [&_th]:pr-4 [&_th]:text-left [&_td]:border-b [&_td]:border-gray-100 [&_td]:py-2 [&_td]:pr-4 [&_td]:align-top dark:[&_th]:border-gray-700 dark:[&_td]:border-gray-800">
@@ -279,7 +279,7 @@ Averages are tidy, but feelings are not, so here is each one.
 <figure class="my-8">
   <img src="/projects/dns-studio/confusion-light.png" alt="V3 confusion matrix for the six emotions with enough unseen test paintings" loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/dns-studio/confusion-dark.png" alt="V3 confusion matrix for the six emotions with enough unseen test paintings" loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">What V3 answers for the six emotions with at least 300 clear test examples.</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">V3 confusion matrix for the most common emotions.</figcaption>
 </figure>
 
 The model gets the exact top emotion a little under half the time. That sounds low until you remember that the people in the dataset often disagree too. In about a quarter of all paintings, two or more emotions tie for first place. For paintings with a clear winner, the right emotion is in V3's top three 79.6% of the time. This is why the app shows several emotions with their percentages instead of one confident word.
@@ -291,7 +291,7 @@ V3 also names the art style, and here it is on firmer ground. It picks the right
 <figure class="my-8">
   <img src="/projects/dns-studio/art-styles-light.png" alt="V3 style recognition per style, from Ukiyo-e 92.3 percent to New Realism 8.7 percent" loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/dns-studio/art-styles-dark.png" alt="V3 style recognition per style, from Ukiyo-e 92.3 percent to New Realism 8.7 percent" loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">How often V3 recognizes each style.</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">V3 accuracy per art style.</figcaption>
 </figure>
 
 - **Easy to spot:** Ukiyo-e (92.3%) and Northern Renaissance (84.5%) have a look of their own. Impressionism (75.2%) also does well, helped by having the most examples.
@@ -311,7 +311,7 @@ My goal was **recognition inside an app**. I wanted one small model that could t
 <figure class="my-8">
   <img src="/projects/dns-studio/research-gap-light.png" alt="ArtEmis research goes from a painting to an emotion to a generated explanation. My work goes from a painting to emotion and style, with balanced training, to an iPad app" loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/dns-studio/research-gap-dark.png" alt="ArtEmis research goes from a painting to an emotion to a generated explanation. My work goes from a painting to emotion and style, with balanced training, to an iPad app" loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">Two projects built on the same annotations. Left to right: the data, the models, and the final result.</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">Comparison between the ArtEmis research and this project.</figcaption>
 </figure>
 
 <div class="my-6 overflow-x-auto text-sm [&_table]:w-full [&_table]:min-w-[34rem] [&_th]:border-b [&_th]:border-gray-200 [&_th]:py-2 [&_th]:pr-4 [&_th]:text-left [&_td]:border-b [&_td]:border-gray-100 [&_td]:py-2 [&_td]:pr-4 [&_td]:align-top dark:[&_th]:border-gray-700 dark:[&_td]:border-gray-800">
@@ -354,7 +354,7 @@ In the app, you give it a picture, and the result comes back in three parts.
 <figure class="my-8">
   <img src="/projects/dns-studio/app-result-light.png" alt="Illustration of a DNS Studio result: emotion distribution with sadness 23 percent, something else 18 percent, amusement 16 percent; art style with Pop Art 23 percent, Realism 19 percent, Expressionism 15 percent; and a written interpretation" loading="lazy" class="w-full rounded-xl border border-gray-100 dark:hidden" />
   <img src="/projects/dns-studio/app-result-dark.png" alt="Illustration of a DNS Studio result: emotion distribution with sadness 23 percent, something else 18 percent, amusement 16 percent; art style with Pop Art 23 percent, Realism 19 percent, Expressionism 15 percent; and a written interpretation" loading="lazy" class="hidden w-full rounded-xl border border-gray-800 dark:block" />
-  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">An illustration of a result in DNS Studio, redrawn from a real one.</figcaption>
+  <figcaption class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">Example result screen in DNS Studio.</figcaption>
 </figure>
 
 **Emotion distribution** shows the three strongest emotions. Each one is a small framed portrait, and the bigger the portrait, the higher the percentage.
