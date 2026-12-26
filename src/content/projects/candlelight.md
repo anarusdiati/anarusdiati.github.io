@@ -295,6 +295,29 @@ Meet two example DMs, with real results from the test run.
 
 Alice's question names the thing she wants. John's describes it. Which one is closer to how you search when you are in a hurry?
 
+### When the players go off script
+
+Players rarely follow the book. Candlelight is also meant to help when the table goes off script.
+
+In this adventure, the way out of the mansion is hidden in seven books around the house. Each has one letter on its spine, and together they spell the word that opens the exit. Now imagine a player saying, "Let's just burn the library down."
+
+A good answer looks up more than the rules. It reminds the DM that the exit is literally made of books, and suggests a few ways to play it. Our test set had this exact question, with a reference answer that offers three options:
+
+- **The fire spreads fast.** The book monster hiding in the library takes extra damage from fire, but the flames catch the shelves too, and the party has a few rounds to save what matters.
+- **The house reacts.** Cumin and Coriander, the two small kitchen servants, rush in with water, upset about their masters' books. In their panic they let slip a warning about the books with single letters, so the reckless act becomes a clue.
+- **The mystery survives.** If the book with the letter R burns, a scorched but readable spine can still be found in the ashes.
+
+The players still get the drama, and the adventure stays solvable. Ideas that come straight from the book are marked as such, and improvised ones are labeled "homebrew," so the DM always knows which is which.
+
+That is the goal. The real answers were mixed:
+
+- When the question was "My players try to set the swarm of animated books on fire inside the library," the first scenario came from the book: the swarm is weak to fire, and the flames spread to nearby books. The other two, a hidden chamber and a sudden portal, were made up. The app did label them homebrew, but the judge model rated them as unsupported.
+- When the question was "My players want to burn down the library," the search went to the wrong room. The mansion has two libraries, and it picked the Chained Library (M13) instead of the Library (M3). Every scenario after that was about the wrong place.
+
+The second case is a chunking lesson again. Two rooms with almost the same name need something more than their names to tell them apart.
+
+Session notes can tell a DM what already happened at the table. Candlelight tries to cover what the book says should happen next. That is really what it is about: helping Dungeon Masters keep the game running smoothly, even when the players have other plans.
+
 ## The monster in the wrong room
 
 Looking into John's missing answer turned up something else. The monster box he needed belongs to the swarm of books in the **Library**, M3. In my tree, it is filed under the **Exercise Room**, M4.
